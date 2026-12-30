@@ -10,8 +10,21 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "pytest", "pytest-cov", "hypothesis", "mypy", "ruff",
-  "alembic", "psycopg[binary]", "clickhouse-connect", "boto3-stubs[s3]", "langgraph", "openai", "litellm", "mcp", "clickhouse-connect",
+  "pytest",
+  "pytest-cov",
+  "hypothesis",
+  "mypy",
+  "ruff",
+  "alembic",
+  "psycopg[binary]",
+  "clickhouse-connect",
+  "boto3-stubs[s3]",
+  "langgraph",
+  "openai",
+  "litellm",
+  "mcp",
+  "clickhouse-connect",
+  "deepeval>=4.3.7",
 ]
 
 [tool.uv.workspace]
@@ -47,21 +60,22 @@ select = ["E", "F", "I", "UP", "B", "SIM", "DTZ", "RUF", "S"]
 # Identifiers come from configuration; all values are bound parameters.
 "apps/mcp_servers/telemetry_server/server.py" = ["S608"]
 "tests/**" = ["S101", "S105", "S106", "S608"]
+"evals/**/test_*.py" = ["S101", "S105", "S106", "S608"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
-files = ["packages", "apps", "scripts", "tests", "infra/postgres/migrations"]
+files = ["packages", "apps", "scripts", "tests", "evals", "infra/postgres/migrations"]
 
 [[tool.mypy.overrides]]
 module = ["clickhouse_connect.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "apps", "tests"]
-pythonpath = ["packages/reasoning/tests"]  # shared test doubles
-addopts = "--import-mode=importlib -m 'not integration' --strict-markers"
+testpaths = ["packages", "apps", "tests", "evals"]
+pythonpath = ["packages/reasoning/tests", "evals"]  # shared test doubles
+addopts = "-p no:asyncio -p no:deepeval --import-mode=importlib -m 'not integration' --strict-markers"
 markers = ["integration: needs the docker compose stack"]
 
 [tool.coverage.run]

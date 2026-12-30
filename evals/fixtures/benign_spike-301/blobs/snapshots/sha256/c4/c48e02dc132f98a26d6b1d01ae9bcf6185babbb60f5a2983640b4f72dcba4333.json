@@ -1,0 +1,1 @@
+{"args":{"sha":"4f23ca08a9f6039109d4cf596d08535da02290e5"},"payload":{"author":"dev@novacart.example","committed_at":"2026-12-27T05:24:50Z","diff":"--- a/VERSION\n+++ b/VERSION\n@@ -1 +1 @@\n-0\n+1\n","files":["VERSION"],"message":"release: edge-gateway baseline","service":"edge-gateway","sha":"4f23ca08a9f6039109d4cf596d08535da02290e5"},"tool_name":"git.get_commit_diff"}

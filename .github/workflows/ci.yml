@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  DEEPEVAL_DISABLE_DOTENV: "1"
+  DEEPEVAL_TELEMETRY_OPT_OUT: "1"
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -23,3 +26,33 @@ jobs:
       - run: make up
       - run: make migrate
       - run: make test-integration
+  chaos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen --all-packages
+      - run: make up
+      - run: make migrate
+      - run: make chaos
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: make ui-test
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+      - run: make tf-fmt tf-test
+      - run: docker build -f infra/docker/app.Dockerfile -t triage-app .
+      - run: docker build -f infra/docker/opa.Dockerfile -t triage-opa .

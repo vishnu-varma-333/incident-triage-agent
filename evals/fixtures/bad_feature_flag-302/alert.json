@@ -1,0 +1,9 @@
+{
+  "alert_id": "alert-0d6b4c6ae9c8",
+  "service_name": "checkout-api",
+  "alert_type": "error_rate",
+  "environment": "prod",
+  "severity": "critical",
+  "fired_at": "2026-12-30T05:43:35Z",
+  "summary": "error_rate threshold breached on checkout-api"
+}

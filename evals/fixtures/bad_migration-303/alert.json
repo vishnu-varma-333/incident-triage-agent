@@ -1,0 +1,9 @@
+{
+  "alert_id": "alert-ff95b50fd84a",
+  "service_name": "checkout-api",
+  "alert_type": "p99_latency",
+  "environment": "prod",
+  "severity": "critical",
+  "fired_at": "2026-12-30T05:35:53Z",
+  "summary": "p99_latency threshold breached on checkout-api"
+}

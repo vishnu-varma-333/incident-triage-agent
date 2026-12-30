@@ -1,0 +1,1 @@
+{"args":{"sha":"acd8b66074a1cf178ffdcdc90b14d70d7ee55117"},"payload":{"author":"dev@novacart.example","committed_at":"2026-12-27T05:09:30Z","diff":"--- a/VERSION\n+++ b/VERSION\n@@ -1 +1 @@\n-0\n+1\n","files":["VERSION"],"message":"release: checkout-api baseline","service":"checkout-api","sha":"acd8b66074a1cf178ffdcdc90b14d70d7ee55117"},"tool_name":"git.get_commit_diff"}

@@ -1,15 +1,15 @@
 {
-  "measured_at": "2026-12-30T02:38:51+00:00",
-  "scenarios": 5,
+  "measured_at": "2026-12-30T05:20:28+00:00",
+  "scenarios": 7,
   "fabricated_caught": {
-    "commit_sha": "500/500",
-    "short_sha": "491/500",
-    "trace_id": "500/500",
-    "timestamp": "500/500",
-    "service": "500/500"
+    "commit_sha": "700/700",
+    "short_sha": "684/700",
+    "trace_id": "700/700",
+    "timestamp": "700/700",
+    "service": "700/700"
   },
-  "fabricated_caught_total": 2491,
-  "fabricated_total": 2500,
-  "genuine_total": 286,
+  "fabricated_caught_total": 3484,
+  "fabricated_total": 3500,
+  "genuine_total": 407,
   "genuine_wrongly_rejected": 0
 }

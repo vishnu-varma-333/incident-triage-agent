@@ -1,0 +1,1 @@
+{"args":{"service":"catalog-api"},"payload":{"called_by":["edge-gateway"],"calls":["redis-cache","orders-db"],"service":"catalog-api"},"tool_name":"runbooks.get_dependencies"}

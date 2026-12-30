@@ -1,0 +1,12 @@
+{
+  "scenario_id": "0d6b4c6ae9c8",
+  "archetype": "bad_feature_flag",
+  "seed": 302,
+  "culprit_service": "checkout-api",
+  "culprit_sha": null,
+  "culprit_flag": "fast_checkout_v2",
+  "unrelated_shas": [
+    "a90ca52ec3a5826e332d3264460cd4fe939e047e"
+  ],
+  "expected_action": "disable_feature_flag"
+}

@@ -1,0 +1,1 @@
+{"args":{"service":"payments-svc"},"payload":{"called_by":["checkout-api"],"calls":["psp-gateway","orders-db"],"service":"payments-svc"},"tool_name":"runbooks.get_dependencies"}

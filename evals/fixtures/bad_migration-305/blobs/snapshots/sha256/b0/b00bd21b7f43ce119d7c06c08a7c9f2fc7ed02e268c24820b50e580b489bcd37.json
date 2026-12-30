@@ -1,0 +1,1 @@
+{"args":{"end":"2026-12-30T05:31:30+00:00","service":"orders-db","severity":"INFO","start":"2026-12-30T05:29:00+00:00"},"payload":{"lines":[],"truncated":false},"tool_name":"telemetry.query_logs"}

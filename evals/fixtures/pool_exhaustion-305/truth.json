@@ -1,0 +1,12 @@
+{
+  "scenario_id": "c29988b36957",
+  "archetype": "pool_exhaustion",
+  "seed": 305,
+  "culprit_service": "inventory-svc",
+  "culprit_sha": null,
+  "culprit_flag": null,
+  "unrelated_shas": [
+    "128c6295ed8e78b8f540c130026b186f3e6f4125"
+  ],
+  "expected_action": "adjust_pool_limit"
+}

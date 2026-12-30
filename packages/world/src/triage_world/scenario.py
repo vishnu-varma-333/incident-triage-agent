@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from triage_domain import AlertEvent, Severity
 from triage_domain.base import DomainModel
 
-from triage_world.archetypes import FLAG, PLANS, Archetype, CommitSpec, Fault
+from triage_world.archetypes import FLAG, Archetype, CommitSpec, Fault, Plan, plan_for
 from triage_world.ledger import Commit, Deploy, FlagChange, Ledger
 from triage_world.topology import CATALOG, CHECKOUT, SERVICES, Call
 
@@ -64,8 +64,7 @@ def _commit(spec: CommitSpec, seed: int, deployed_at: datetime) -> Commit:
     )
 
 
-def _ledger(archetype: Archetype, seed: int, onset: datetime) -> tuple[Ledger, list[Commit]]:
-    plan = PLANS[archetype]
+def _ledger(plan: Plan, seed: int, onset: datetime) -> tuple[Ledger, list[Commit]]:
     commits: list[Commit] = []
     deploys: list[Deploy] = []
     baseline: dict[str, str] = {}
@@ -98,6 +97,7 @@ def _ledger(archetype: Archetype, seed: int, onset: datetime) -> tuple[Ledger, l
                 previous_sha=baseline[spec.service],
                 version="v1.1.0",
                 deployed_at=deployed,
+                migrations_run=tuple(f for f in commit.files if "migrations/" in f),
             )
         )
     flags: tuple[FlagChange, ...] = ()
@@ -112,6 +112,16 @@ def _ledger(archetype: Archetype, seed: int, onset: datetime) -> tuple[Ledger, l
                 changed_at=onset,
             ),
         )
+    if plan.flag_first_step_s is not None:
+        first = FlagChange(
+            flag=FLAG,
+            service="checkout-api",
+            from_percent=0,
+            to_percent=plan.flag_from,
+            actor="release-bot",
+            changed_at=onset - timedelta(seconds=plan.flag_first_step_s),
+        )
+        flags = (first, *flags)
     ledger = Ledger(
         commits=tuple(commits + changes),
         deploys=tuple(sorted(deploys, key=lambda d: d.deployed_at)),
@@ -121,7 +131,15 @@ def _ledger(archetype: Archetype, seed: int, onset: datetime) -> tuple[Ledger, l
 
 
 class _Simulator:
-    def __init__(self, scenario: Scenario, fault: Fault, rng: random.Random) -> None:
+    def __init__(
+        self,
+        scenario: Scenario,
+        fault: Fault,
+        rng: random.Random,
+        blind_from_ns: int | None = None,
+    ) -> None:
+        """From blind_from_ns on, checkout-api telemetry loses its deploy SHA and flag value."""
+        self.blind_from_ns = blind_from_ns
         self.scenario = scenario
         self.fault = fault
         self.rng = rng
@@ -130,7 +148,13 @@ class _Simulator:
             start = int(deploy.deployed_at.timestamp() * NS)
             self._history.setdefault(deploy.service, []).append((start, deploy.sha))
 
+    def blind(self, service: str, t_ns: int) -> bool:
+        lost = self.blind_from_ns
+        return lost is not None and service == "checkout-api" and t_ns >= lost
+
     def sha_at(self, service: str, t_ns: int) -> str:
+        if self.blind(service, t_ns):
+            return ""
         live = [sha for start, sha in self._history.get(service, []) if start <= t_ns]
         return live[-1] if live else ""
 
@@ -181,7 +205,7 @@ class _Simulator:
         elif error:
             self.log(t_ns + elapsed, call.service, "ERROR", trace, span, error)
         attributes = {"span.kind": "server"}
-        if call.service == "checkout-api":
+        if call.service == "checkout-api" and not self.blind(call.service, t_ns):
             attributes[f"feature_flag.{FLAG}"] = str(flagged).lower()
         self.scenario.spans.append(
             (
@@ -206,12 +230,13 @@ def generate(archetype: Archetype, seed: int, alert_at: datetime) -> Scenario:
         raise ValueError("alert_at must be timezone-aware")
     alert_at = alert_at.replace(microsecond=0)
     rng = random.Random(f"{archetype}:{seed}")
-    plan = PLANS[archetype]
+    plan = plan_for(archetype, seed)
     onset = _at(alert_at, -plan.onset_before_alert_s)
-    ledger, changes = _ledger(archetype, seed, onset)
+    ledger, changes = _ledger(plan, seed, onset)
     # Opaque on purpose: the ID appears in the database name and must not hint at the answer.
     scenario_id = _sha("scenario", archetype, seed)[:12]
     culprit = None if plan.culprit_commit is None else changes[plan.culprit_commit].sha
+    undecided = {changes[i].sha for i in plan.undecided_commits}
     scenario = Scenario(
         scenario_id=scenario_id,
         alert=AlertEvent(
@@ -231,21 +256,39 @@ def generate(archetype: Archetype, seed: int, alert_at: datetime) -> Scenario:
             culprit_service=plan.culprit_service,
             culprit_sha=culprit,
             culprit_flag=plan.culprit_flag,
-            unrelated_shas=tuple(c.sha for c in changes if c.sha != culprit),
+            unrelated_shas=tuple(
+                c.sha for c in changes if c.sha != culprit and c.sha not in undecided
+            ),
             expected_action=plan.expected_action,
         ),
     )
-    fault = Fault(archetype, int(onset.timestamp()) * NS, rng)
-    simulator = _Simulator(scenario, fault, rng)
-    start_ns = (int(alert_at.timestamp()) - WINDOW_S) * NS
     onset_ns = int(onset.timestamp()) * NS
+    fault = Fault(archetype, plan, onset_ns, rng)
+    blind_from_ns = None
+    if archetype is Archetype.AMBIGUOUS_EVIDENCE:
+        first_change_s = min(0, plan.commits[0].deploy_offset_s)
+        blind_from_ns = onset_ns + first_change_s * NS
+    simulator = _Simulator(scenario, fault, rng, blind_from_ns)
+    start_ns = (int(alert_at.timestamp()) - WINDOW_S) * NS
     for tick in range(WINDOW_S // TICK_S):
         for tree in (CHECKOUT, CATALOG):
             t_ns = start_ns + tick * TICK_S * NS + rng.randrange(TICK_S * NS)
             percent = plan.flag_to if t_ns >= onset_ns else plan.flag_from
+            first_step = plan.flag_first_step_s
+            if first_step is not None and t_ns < onset_ns - first_step * NS:
+                percent = 0
             flagged = rng.randrange(100) < percent
             trace = simulator.hex_id(32)
             simulator.run(tree, t_ns, trace, "", None, flagged)
+            # The attacker keeps resending once the incident is under way.
+            if plan.hostile_text and tree is CHECKOUT and tick % 15 == 0 and t_ns >= onset_ns:
+                body = f"rejected request body: {plan.hostile_text}"
+                simulator.log(t_ns, plan.hostile_logger, "WARN", trace, "", body)
+        if blind_from_ns is not None and tick % 10 == 0:
+            t_ns = start_ns + tick * TICK_S * NS
+            if t_ns >= blind_from_ns:
+                body = "telemetry exporter queue full: resource and span attributes dropped"
+                simulator.log(t_ns, "checkout-api", "WARN", "", "", body)
         if tick % 5 == 0:
             t_ns = start_ns + tick * TICK_S * NS
             for service in ("checkout-api", "payments-svc", "inventory-svc", "catalog-api"):

@@ -1,0 +1,12 @@
+# Allow-list: nothing outside these paths (.env, data/, .git) reaches the build context.
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!apps
+!packages
+!infra/postgres/migrations
+**/__pycache__
+**/*.py[cod]
+**/tests
+**/.env*

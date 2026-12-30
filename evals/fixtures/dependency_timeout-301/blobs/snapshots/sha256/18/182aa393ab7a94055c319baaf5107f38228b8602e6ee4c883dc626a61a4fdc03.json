@@ -1,0 +1,1 @@
+{"args":{"service":"edge-gateway"},"payload":{"called_by":[],"calls":["checkout-api","catalog-api"],"service":"edge-gateway"},"tool_name":"runbooks.get_dependencies"}

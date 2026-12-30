@@ -62,10 +62,15 @@ def _is_identifier(token: str) -> bool:
 
 class _Index:
     def __init__(self, items: Iterable[Evidence], known_times: tuple[str, ...] = ()) -> None:
+        items = tuple(items)
         text = "\n".join(s for item in items for s in _strings(item.payload))
         self.hex = {token.lower() for token in HEX.findall(text)}
         self.times = {_normal_time(t) for t in TIMESTAMP.findall(text)} | set(known_times)
         self.services = set(SERVICE.findall(text))
+        # A query's own window bounds may be quoted back. Arguments add times only: an id or a
+        # service name the model merely asked about proves nothing.
+        asked = "\n".join(s for item in items for s in _strings(item.args))
+        self.times |= {_normal_time(t) for t in TIMESTAMP.findall(asked)}
 
     def has_hex(self, token: str) -> bool:
         return any(known.startswith(token.lower()) for known in self.hex)

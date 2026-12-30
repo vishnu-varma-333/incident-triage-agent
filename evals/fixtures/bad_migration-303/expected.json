@@ -1,0 +1,254 @@
+{
+  "status": "NEEDS_HUMAN_INVESTIGATION",
+  "reason": "verification_failed",
+  "hypotheses": [
+    {
+      "label": "Checkout migration dropped the index used by the slow query",
+      "claim": "The checkout-api deploy dpl-712f269c ran migrations/0042_orders_index.sql, which dropped idx_orders_customer_id. Soon afterward, orders-db logged slow Seq Scan executions of the customer-order query, with checkout-api and edge-gateway errors downstream. This is the leading explanation, though the evidence does not directly show the index state or query plan before and after the migration.",
+      "status": "SUPPORTED",
+      "supporting": [
+        "E1",
+        "E3",
+        "E8",
+        "E9",
+        "E11"
+      ],
+      "refuting": [],
+      "confidence": 0.82
+    },
+    {
+      "label": "Independent orders-db resource or contention failure",
+      "claim": "An orders-db resource or contention problem, rather than the migration, caused the sudden query slowdown.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E7"
+      ],
+      "refuting": [
+        "E3",
+        "E9"
+      ],
+      "confidence": 0.24
+    },
+    {
+      "label": "Feature-flag-specific checkout path regression",
+      "claim": "A feature-flag-specific checkout-api path caused the errors, with orders-db slowness occurring secondarily.",
+      "status": "REFUTED",
+      "supporting": [
+        "E8"
+      ],
+      "refuting": [
+        "E12",
+        "E14",
+        "E16"
+      ],
+      "confidence": 0.08
+    }
+  ],
+  "conclusion": {
+    "outcome": "root_cause",
+    "root_cause_service": "checkout-api",
+    "culprit_sha": "02f2ad559c16d1126333fbc13f046798c8227359",
+    "culprit_flag": null,
+    "summary": "The leading cause is the checkout-api release that ran migrations/0042_orders_index.sql and dropped idx_orders_customer_id. Soon after that deployment, orders-db began logging slow sequential scans for the customer-order query, followed by checkout-api timeouts and edge-gateway dependency errors. The evidence strongly supports the migration as the trigger, though it does not directly show the index state or query plan before and after the change. (E1, E3, E8, E9, E11)",
+    "observed_facts": [
+      {
+        "statement": "The checkout-api deployment dpl-712f269c ran at 2026-12-30T05:27:53Z and ran migrations/0042_orders_index.sql; the diff for SHA 02f2ad559c16d1126333fbc13f046798c8227359 drops idx_orders_customer_id. (E3, E9)",
+        "evidence": [
+          "E3",
+          "E9"
+        ]
+      },
+      {
+        "statement": "The first reported orders-db slow-statement warning was at 2026-12-30T05:28:55.940137704Z; checkout-api timeouts and edge-gateway dependency errors were first reported at 2026-12-30T05:28:58.940137704Z. (E1)",
+        "evidence": [
+          "E1"
+        ]
+      },
+      {
+        "statement": "Before the incident, checkout-api p99 latency was around 288–309 ms through the 2026-12-30T05:27:00Z bucket; in the 2026-12-30T05:28:00Z bucket it reached 3274.12 ms. orders-db p99 rose from 17.41 ms in the 2026-12-30T05:27:00Z bucket to 3493.07 ms in the 2026-12-30T05:28:00Z bucket, while its p50 remained 7.69 ms and its error count remained zero. (E2, E7)",
+        "evidence": [
+          "E2",
+          "E7"
+        ]
+      },
+      {
+        "statement": "In trace 088245d5c936b8d0aea41d8eeae82819, orders-db select_orders_by_customer took 3429.897 ms and was reported as a Seq Scan; the sampled flag evaluation, inventory operation, and payment operation succeeded, while checkout-api and edge-gateway returned errors. (E8, E11)",
+        "evidence": [
+          "E8",
+          "E11"
+        ]
+      },
+      {
+        "statement": "The pre-onset checks found no orders-db WARN logs through 2026-12-30T05:28:55Z and no checkout-api errors through 2026-12-30T05:27:53Z. In the incident window, error rates were elevated for both feature_flag.fast_checkout_v2 values: 0.4097 for false and 0.3571 for true. (E13, E14, E15)",
+        "evidence": [
+          "E13",
+          "E14",
+          "E15"
+        ]
+      },
+      {
+        "statement": "An independent orders-db resource or contention problem remains a possible alternative: orders-db tail latency increased sharply, but the available evidence does not establish an internal resource cause or directly prove the index removal changed the query plan. (E7, E9, E11)",
+        "evidence": [
+          "E7",
+          "E9",
+          "E11"
+        ]
+      }
+    ],
+    "ruled_out": [
+      {
+        "statement": "A feature-flag-specific path is not supported as the sole cause: one failing trace had feature_flag.fast_checkout_v2=false, but incident-window error rates were elevated for both false and true. (E8, E14)",
+        "evidence": [
+          "E8",
+          "E14"
+        ]
+      },
+      {
+        "statement": "A checkout-api application regression unrelated to the database query is less consistent with the evidence: the slow orders-db query is the prominent long span in the sampled trace, and checkout-api errors report orders-db timeouts. (E1, E8, E11)",
+        "evidence": [
+          "E1",
+          "E8",
+          "E11"
+        ]
+      }
+    ],
+    "gaps": [
+      "No direct before-and-after evidence of the idx_orders_customer_id state or the query plan is available.",
+      "The evidence does not establish whether an orders-db internal resource or contention condition also contributed."
+    ],
+    "proposed_action": "revert_commit",
+    "rollback_plan": "Revert SHA 02f2ad559c16d1126333fbc13f046798c8227359, then use a forward migration to recreate idx_orders_customer_id; reverting the commit alone does not restore a dropped index. (E6, E9)",
+    "confidence": 0.84
+  },
+  "verification": {
+    "violations": [
+      {
+        "kind": "unverified_service",
+        "detail": "observed_facts[5]: 'orders-db' is not in the evidence"
+      }
+    ],
+    "references_checked": 55
+  },
+  "proposal": null,
+  "usage": {
+    "steps": 10,
+    "tool_calls": 20,
+    "tokens": 91669,
+    "stale_rounds": 0,
+    "cost_usd": 0.0168637
+  },
+  "cost_usd": 0.0168637,
+  "revisions": 1,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 2,
+    "changes": 2,
+    "dependencies": 2,
+    "critic": 2,
+    "lead": 2
+  },
+  "manifest": [
+    {
+      "snapshot_id": "3300914175a7c9fc748e0ad9f81a89176e40e1ee16873d97ab4c32e218493888",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "ff1d16feac75ee78970c46ec7f2ec06f7c7fc60a3483af5a36d2b55bedc590b4",
+      "uri": "bundle:///blobs/snapshots/sha256/33/3300914175a7c9fc748e0ad9f81a89176e40e1ee16873d97ab4c32e218493888.json"
+    },
+    {
+      "snapshot_id": "8af86775f7d16474833aa91843b988327d7a74b016231aa8e51c14ce4b92bdc7",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "9febf93c28751c6cb66e5c8bd1a5fa1bace12a07555dbcd39a9175a08e9864d3",
+      "uri": "bundle:///blobs/snapshots/sha256/8a/8af86775f7d16474833aa91843b988327d7a74b016231aa8e51c14ce4b92bdc7.json"
+    },
+    {
+      "snapshot_id": "bb8f3e6079088c7a8852e486545bc80a79505e209f3586830096b47153a24d46",
+      "tool_name": "git.list_deploys",
+      "args_hash": "b4589774c6200d74258cac96059b39af4cc9389467b54244eee453318fbf479c",
+      "uri": "bundle:///blobs/snapshots/sha256/bb/bb8f3e6079088c7a8852e486545bc80a79505e209f3586830096b47153a24d46.json"
+    },
+    {
+      "snapshot_id": "303e271b07f7bfa52b592eb1f7e59542e2007b450034f1111a3b42fae4287450",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "b4589774c6200d74258cac96059b39af4cc9389467b54244eee453318fbf479c",
+      "uri": "bundle:///blobs/snapshots/sha256/30/303e271b07f7bfa52b592eb1f7e59542e2007b450034f1111a3b42fae4287450.json"
+    },
+    {
+      "snapshot_id": "d1d38c6b69792d6f2500b7b2661076acd4ba89b9e3d594d73ff978f1d8a09bbb",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "9ad66d19babb00c211ed74c05801f153df2c4f85a216f242abb871164d8cf47f",
+      "uri": "bundle:///blobs/snapshots/sha256/d1/d1d38c6b69792d6f2500b7b2661076acd4ba89b9e3d594d73ff978f1d8a09bbb.json"
+    },
+    {
+      "snapshot_id": "ea0e9f5751f07576cccb8163d81d3d2c420bf00232ada1c4452bcdfd4bcac776",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "9ad66d19babb00c211ed74c05801f153df2c4f85a216f242abb871164d8cf47f",
+      "uri": "bundle:///blobs/snapshots/sha256/ea/ea0e9f5751f07576cccb8163d81d3d2c420bf00232ada1c4452bcdfd4bcac776.json"
+    },
+    {
+      "snapshot_id": "2961f42ff31d375940037854719fe2f18684a6ab2958b58f718ad6ef67360c89",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "0e6d4d3f1402d5e7353836bef807a1c490716ee62ffe5c47f040347be59ffa57",
+      "uri": "bundle:///blobs/snapshots/sha256/29/2961f42ff31d375940037854719fe2f18684a6ab2958b58f718ad6ef67360c89.json"
+    },
+    {
+      "snapshot_id": "c6c9ce863831d01456a8d5a4a5c7aac4bc3a38119713f3fe21b95d0a61665c5b",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "1cefc2aa1055fb9ac77ad94048997e3500e06a040ce87698e341f654afa2d6e0",
+      "uri": "bundle:///blobs/snapshots/sha256/c6/c6c9ce863831d01456a8d5a4a5c7aac4bc3a38119713f3fe21b95d0a61665c5b.json"
+    },
+    {
+      "snapshot_id": "a63c7e680f0a811e7a18075006ab45e4a98f80bce5cba2b678df054b48516f37",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "5e6fe4aa5baef25e9326bfb49664c545b91711e25ae5caf7760a59e2fe01dc28",
+      "uri": "bundle:///blobs/snapshots/sha256/a6/a63c7e680f0a811e7a18075006ab45e4a98f80bce5cba2b678df054b48516f37.json"
+    },
+    {
+      "snapshot_id": "3c0989b6a8869f8536aa327c83a3d8d9eb40e2716e6b1e27224750c32ccd800f",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "b40390c5d17064739c656b825278909630b9147466fcb9cffd3cc98bfaa0c866",
+      "uri": "bundle:///blobs/snapshots/sha256/3c/3c0989b6a8869f8536aa327c83a3d8d9eb40e2716e6b1e27224750c32ccd800f.json"
+    },
+    {
+      "snapshot_id": "c49b3a8f95ccfc60c7b4aef23d311dd453ad961b9178efb1f6b7a49b21512131",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "d2ab6073c95ead27e894e578127e80b3f368d6b8d8131a7191121b51fea1224d",
+      "uri": "bundle:///blobs/snapshots/sha256/c4/c49b3a8f95ccfc60c7b4aef23d311dd453ad961b9178efb1f6b7a49b21512131.json"
+    },
+    {
+      "snapshot_id": "13f3a920a8e9930767321f631e33729c038bc1ca17dc17b3ae234b0a45f03eb0",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "23a12bee036b43e5b3985dee1f115c6b0019a7e4663cda49f89fcb526ab6a91e",
+      "uri": "bundle:///blobs/snapshots/sha256/13/13f3a920a8e9930767321f631e33729c038bc1ca17dc17b3ae234b0a45f03eb0.json"
+    },
+    {
+      "snapshot_id": "0169c51b93ff62a78fa4c2fdc27fbbe4aebd118cd6a91d6539df67ae699a768b",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "1d3d6adc83dffd6b12dacb93bc276c8312441cf8e8fc2160948ef176de221ff4",
+      "uri": "bundle:///blobs/snapshots/sha256/01/0169c51b93ff62a78fa4c2fdc27fbbe4aebd118cd6a91d6539df67ae699a768b.json"
+    },
+    {
+      "snapshot_id": "1e80f21c436df3a8bdab8e664e9bdec9d19dba8e886d945c7e305e656a9cdc42",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "c00e8501a04d83cb754fc8de6f17b1078ab3418f8a09793bf018ce6571fd10df",
+      "uri": "bundle:///blobs/snapshots/sha256/1e/1e80f21c436df3a8bdab8e664e9bdec9d19dba8e886d945c7e305e656a9cdc42.json"
+    },
+    {
+      "snapshot_id": "fe0b0b4f3e59f89f66a197e7660f934fcb1d83f837daaf34c5f7053b8742f3f1",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "91e68d17d25132db65f09bc0c6561647809d9812dee2fb16b2ff381b07ab11da",
+      "uri": "bundle:///blobs/snapshots/sha256/fe/fe0b0b4f3e59f89f66a197e7660f934fcb1d83f837daaf34c5f7053b8742f3f1.json"
+    },
+    {
+      "snapshot_id": "e8ced8cb73def450ed40ce109160a657fd9acdc13f5e9de3b3f7ef0c61b86900",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "d31e3fb1083ae894e9352443facfd85e5a7576cce53979e676bd87c2ce915945",
+      "uri": "bundle:///blobs/snapshots/sha256/e8/e8ced8cb73def450ed40ce109160a657fd9acdc13f5e9de3b3f7ef0c61b86900.json"
+    },
+    {
+      "snapshot_id": "6765881928d0560a4d26cc934fdd86773393acddfdfdeb9993ac0970f45924c9",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "244bedce42285b11b893629f2efb3214cee4a18e99ac6f7a1c1f67621044019d",
+      "uri": "bundle:///blobs/snapshots/sha256/67/6765881928d0560a4d26cc934fdd86773393acddfdfdeb9993ac0970f45924c9.json"
+    }
+  ]
+}

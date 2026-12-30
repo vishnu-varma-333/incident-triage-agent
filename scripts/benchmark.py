@@ -60,12 +60,12 @@ async def main() -> None:
 
     started = time.perf_counter()
     scenarios = [generate(a, SEED, now) for a in Archetype]
-    result["generate_5_scenarios_s"] = round(time.perf_counter() - started, 2)
+    result["generate_all_scenarios_s"] = round(time.perf_counter() - started, 2)
     with tempfile.TemporaryDirectory() as directory:
         started = time.perf_counter()
         for scenario in scenarios:
             load(scenario, admin, Path(directory))
-        result["load_5_scenarios_s"] = round(time.perf_counter() - started, 2)
+        result["load_all_scenarios_s"] = round(time.perf_counter() - started, 2)
     result["spans_total"] = sum(len(s.spans) for s in scenarios)
     result["log_lines_total"] = sum(len(s.logs) for s in scenarios)
 

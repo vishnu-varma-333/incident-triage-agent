@@ -1,0 +1,1 @@
+{"args":{"sha":"4f5fd69fbbf8ac8148db4c261dfba890999c00ba"},"payload":{"author":"dev@novacart.example","committed_at":"2026-12-27T04:43:04Z","diff":"--- a/VERSION\n+++ b/VERSION\n@@ -1 +1 @@\n-0\n+1\n","files":["VERSION"],"message":"release: inventory-svc baseline","service":"inventory-svc","sha":"4f5fd69fbbf8ac8148db4c261dfba890999c00ba"},"tool_name":"git.get_commit_diff"}

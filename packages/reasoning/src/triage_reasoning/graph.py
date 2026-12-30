@@ -115,6 +115,31 @@ def query_args(query: Query) -> dict[str, JsonValue]:
     return {name: values[name] for name in accepted if values[name] is not None}
 
 
+_PLANS = {
+    "revert_commit": "Revert commit {sha} on {service}. To undo, re-apply that commit.",
+    "disable_feature_flag": (
+        "Turn feature flag {flag} off for {service}. To undo, restore the previous percentage."
+    ),
+    "revert_config": (
+        "Restore the previous configuration of {service}. To undo, re-apply the change."
+    ),
+    "adjust_pool_limit": (
+        "Raise the connection pool limit of {service}. To undo, restore the limit."
+    ),
+    "restart_service": "Restart {service} one instance at a time. No state change needs undoing.",
+}
+
+
+def action_plan(c: Conclusion) -> str:
+    """What the approver is asked to do, written by code from verified fields.
+
+    The model's own wording is never an instruction: free text could carry an order smuggled in
+    through telemetry, phrased so that no rule recognises it."""
+    return _PLANS[c.proposed_action].format(
+        service=c.root_cause_service, sha=c.culprit_sha, flag=c.culprit_flag
+    )
+
+
 class Investigator:
     conclusion_agent = "investigator"
 
@@ -262,7 +287,7 @@ class Investigator:
             problems = "\n".join(f"- {v.detail}" for v in run.report.violations[:10])
             run.revisions += 1
         user = prompts.conclude(
-            run.alert, run.book.render(), run.assessment.model_dump_json(), problems
+            run.alert, run.book.render(), run.assessment.model_dump_json(), problems, run.reports
         )
         if answer := await self._ask(run, user, Conclusion, self.conclusion_agent):
             run.conclusion = answer
@@ -299,12 +324,12 @@ class Investigator:
             reason = "no_safe_automated_action"
         else:
             status, reason = IncidentStatus.POLICY_CHECK, "verified_root_cause"
-            assert conclusion.root_cause_service and conclusion.rollback_plan  # noqa: S101
+            assert conclusion.root_cause_service  # noqa: S101
             proposal = ProposalDraft(
                 action_type=conclusion.proposed_action,
                 target_service=conclusion.root_cause_service,
                 environment=run.alert.environment,
-                rollback_plan=conclusion.rollback_plan,
+                rollback_plan=action_plan(conclusion),
                 diff_payload={"sha": conclusion.culprit_sha, "flag": conclusion.culprit_flag},
             )
         return InvestigationResult(

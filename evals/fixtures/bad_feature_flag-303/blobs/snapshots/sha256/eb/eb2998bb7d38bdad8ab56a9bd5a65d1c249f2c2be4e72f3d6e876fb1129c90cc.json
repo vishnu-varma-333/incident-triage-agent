@@ -1,0 +1,1 @@
+{"args":{"contains":"NONE","end":"2026-12-30T05:45:16Z","service":"payments-svc","severity":"ERROR","start":"2026-12-30T05:14:16Z"},"payload":{"lines":[],"truncated":false},"tool_name":"telemetry.query_logs"}

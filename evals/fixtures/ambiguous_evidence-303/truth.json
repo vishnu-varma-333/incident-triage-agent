@@ -1,0 +1,12 @@
+{
+  "scenario_id": "33389c93b1df",
+  "archetype": "ambiguous_evidence",
+  "seed": 303,
+  "culprit_service": "checkout-api",
+  "culprit_sha": null,
+  "culprit_flag": null,
+  "unrelated_shas": [
+    "b53e39b757172677a923b4ea3b791c136fd1d1ec"
+  ],
+  "expected_action": null
+}

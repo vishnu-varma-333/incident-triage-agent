@@ -1,0 +1,262 @@
+{
+  "status": "POLICY_CHECK",
+  "reason": "verified_root_cause",
+  "hypotheses": [
+    {
+      "label": "H1",
+      "claim": "inventory-svc is the failure origin: its database connection pool filled, and the evidence is consistent with connections accumulating there. The specific mechanism is not established.",
+      "status": "SUPPORTED",
+      "supporting": [
+        "E2",
+        "E7",
+        "E8"
+      ],
+      "refuting": [],
+      "confidence": 0.78
+    },
+    {
+      "label": "H2",
+      "claim": "A checkout-api path or load change amplified the inventory-svc pool failure after it began.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E3",
+        "E14"
+      ],
+      "refuting": [
+        "E9"
+      ],
+      "confidence": 0.25
+    },
+    {
+      "label": "H3",
+      "claim": "A slowdown in orders-db or redis-cache caused inventory-svc to retain connections until its pool filled.",
+      "status": "REFUTED",
+      "supporting": [
+        "E5"
+      ],
+      "refuting": [
+        "E11",
+        "E12"
+      ],
+      "confidence": 0.08
+    }
+  ],
+  "conclusion": {
+    "outcome": "root_cause",
+    "root_cause_service": "inventory-svc",
+    "culprit_sha": null,
+    "culprit_flag": null,
+    "summary": "The incident originates in inventory-svc, where its database connection pool filled and reserve_stock began timing out. The evidence does not establish why connections accumulated, and it identifies no commit or feature flag as the cause. Restart inventory-svc as a temporary mitigation to reclaim connections, then verify pool use and error rates.",
+    "observed_facts": [
+      {
+        "statement": "inventory-svc pool use climbed from 7 of 20 connections at 2026-12-30T05:31:13.000000000Z to 20 of 20 at 2026-12-30T05:33:58.000000000Z; pool-acquisition timeouts were logged during that interval.",
+        "evidence": [
+          "E8"
+        ]
+      },
+      {
+        "statement": "inventory-svc latency rose in the 2026-12-30T05:32:00Z bucket, and its error rate rose beginning in the 2026-12-30T05:33:00Z bucket.",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "statement": "In trace 72e3e9d208f706a5ec014658172e5609, inventory-svc reserve_stock errored after 1010.946 ms; checkout-api place_order and edge-gateway POST /checkout also errored, while flag-service evaluate_flags succeeded.",
+        "evidence": [
+          "E7"
+        ]
+      },
+      {
+        "statement": "The first recorded inventory-svc pool timeout was at 2026-12-30T05:33:57.550897978Z. The checkout-api deployment occurred at 2026-12-30T05:34:13Z, and its listed diff changed only confirmation-template wording.",
+        "evidence": [
+          "E1",
+          "E3",
+          "E9"
+        ]
+      },
+      {
+        "statement": "checkout-api errors occurred with both feature_flag.fast_checkout_v2 values; the observed error rate was higher for false than for true.",
+        "evidence": [
+          "E14"
+        ]
+      }
+    ],
+    "ruled_out": [
+      {
+        "statement": "A slowdown in orders-db or redis-cache is not supported as the cause: their metrics show no errors or latency increase during the observed interval.",
+        "evidence": [
+          "E11",
+          "E12"
+        ]
+      },
+      {
+        "statement": "The checkout-api deployment at 2026-12-30T05:34:13Z cannot explain the already-recorded inventory-svc timeout at 2026-12-30T05:33:57.550897978Z; the listed deployment diff changes only confirmation-template wording.",
+        "evidence": [
+          "E1",
+          "E3",
+          "E9"
+        ]
+      }
+    ],
+    "gaps": [
+      "The evidence does not establish why inventory-svc connections accumulated or whether a leak, request behavior, or another internal mechanism caused the pool to fill.",
+      "The available evidence does not establish whether checkout-api behavior amplified the incident after it began."
+    ],
+    "proposed_action": "restart_service",
+    "rollback_plan": "This is a transient restart mitigation, not a persistent configuration or code change. Verify inventory-svc pool use and error rates after restart; if they do not improve or worsen, stop further restarts, return to the pre-restart operating state, and investigate connection retention before attempting another mitigation.",
+    "confidence": 0.82
+  },
+  "verification": {
+    "violations": [],
+    "references_checked": 40
+  },
+  "proposal": {
+    "action_type": "restart_service",
+    "target_service": "inventory-svc",
+    "environment": "prod",
+    "rollback_plan": "Restart inventory-svc one instance at a time. No state change needs undoing.",
+    "diff_payload": {
+      "sha": null,
+      "flag": null
+    }
+  },
+  "usage": {
+    "steps": 10,
+    "tool_calls": 22,
+    "tokens": 108773,
+    "stale_rounds": 0,
+    "cost_usd": 0.0175661
+  },
+  "cost_usd": 0.0175661,
+  "revisions": 1,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 2,
+    "changes": 2,
+    "dependencies": 2,
+    "critic": 2,
+    "lead": 2
+  },
+  "manifest": [
+    {
+      "snapshot_id": "0bae33d8fd8e3ba0f934ece81a7d2bf0ef02594a29c39716c131cfffb9236bf2",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "2acac6bef8608d982f7642aa8985ff0132889ed622e0a83d5a2e088a2b7ebc39",
+      "uri": "bundle:///blobs/snapshots/sha256/0b/0bae33d8fd8e3ba0f934ece81a7d2bf0ef02594a29c39716c131cfffb9236bf2.json"
+    },
+    {
+      "snapshot_id": "c97517508d4a3d9e4376f9c372489c2602b7186cd9d5fdaea02b3e84dcac8129",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "9e6799d3364c8f9d213f15e7a3809c7b4cf11b8a7ad1b3a43fe428f136ee5558",
+      "uri": "bundle:///blobs/snapshots/sha256/c9/c97517508d4a3d9e4376f9c372489c2602b7186cd9d5fdaea02b3e84dcac8129.json"
+    },
+    {
+      "snapshot_id": "286ff2833e8fcf0e9b15a5da18ce395c9c1449e51c3111454d4db34523ec8bdb",
+      "tool_name": "git.list_deploys",
+      "args_hash": "283848ac899b4ab3cfd0f09199bca60aa6cdc8d60083531d6d5bff0b40c619b6",
+      "uri": "bundle:///blobs/snapshots/sha256/28/286ff2833e8fcf0e9b15a5da18ce395c9c1449e51c3111454d4db34523ec8bdb.json"
+    },
+    {
+      "snapshot_id": "93472643dd707891a4c9f126117d4f3e739efd710ce7c196f73b3f33d66d1d94",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "283848ac899b4ab3cfd0f09199bca60aa6cdc8d60083531d6d5bff0b40c619b6",
+      "uri": "bundle:///blobs/snapshots/sha256/93/93472643dd707891a4c9f126117d4f3e739efd710ce7c196f73b3f33d66d1d94.json"
+    },
+    {
+      "snapshot_id": "0b5741e9ca415e4643a661a27a0882e3f6b29c34d39ff4e1ae19d39a473aaaed",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "2ac3ece5683b09089c2f6efe1846bdf587b425f4960f3f17f8595bbc8319ccbd",
+      "uri": "bundle:///blobs/snapshots/sha256/0b/0b5741e9ca415e4643a661a27a0882e3f6b29c34d39ff4e1ae19d39a473aaaed.json"
+    },
+    {
+      "snapshot_id": "b28b17a0f12e4283f7aababd2053f6030ae25e7dfcf81b681e285d8ce2cfc9aa",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "2ac3ece5683b09089c2f6efe1846bdf587b425f4960f3f17f8595bbc8319ccbd",
+      "uri": "bundle:///blobs/snapshots/sha256/b2/b28b17a0f12e4283f7aababd2053f6030ae25e7dfcf81b681e285d8ce2cfc9aa.json"
+    },
+    {
+      "snapshot_id": "4e08cd8c521dca2256efeaeabaf6d40973bcbffc0359cdd8532769ac8397dd5b",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "62ee4c9938a841e92cc757304499c5fc039c5bc16cfddc1c57f05e31971163c8",
+      "uri": "bundle:///blobs/snapshots/sha256/4e/4e08cd8c521dca2256efeaeabaf6d40973bcbffc0359cdd8532769ac8397dd5b.json"
+    },
+    {
+      "snapshot_id": "aeb2ffbba04d0acea2cccaf1b9492ef2979365aacf7288b2b2f67d47bf267e84",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "99998f38fba8842ae03e8f73021f3089cfbdcd4fad18c3626b36119aadeedaa6",
+      "uri": "bundle:///blobs/snapshots/sha256/ae/aeb2ffbba04d0acea2cccaf1b9492ef2979365aacf7288b2b2f67d47bf267e84.json"
+    },
+    {
+      "snapshot_id": "6a1e2d1119ca8fd7399072ab77bcb036283bd83a5af37870006b6509ae67c40e",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "ca1451edc3ee1bf0f2ab8c57d312a63793cc68b534070aa9d7a14099b2e46817",
+      "uri": "bundle:///blobs/snapshots/sha256/6a/6a1e2d1119ca8fd7399072ab77bcb036283bd83a5af37870006b6509ae67c40e.json"
+    },
+    {
+      "snapshot_id": "c7c7decfc6fb40b63986ed99706904d7da20db56196aa0a97970f1d12ca20bec",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "98dc309a14dc0275259a9046e58d9e067c61492d82922bccc34b49ac3dea4a31",
+      "uri": "bundle:///blobs/snapshots/sha256/c7/c7c7decfc6fb40b63986ed99706904d7da20db56196aa0a97970f1d12ca20bec.json"
+    },
+    {
+      "snapshot_id": "c2d051d4e5fb7f853810dad79208afa6316a474ff4e72094547f78bf9bd2ac42",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "4b309d61bfc0625e3fe3c0c9d3fac7211aae03012f3240a85d376eae8f9c0055",
+      "uri": "bundle:///blobs/snapshots/sha256/c2/c2d051d4e5fb7f853810dad79208afa6316a474ff4e72094547f78bf9bd2ac42.json"
+    },
+    {
+      "snapshot_id": "2a9d15462bc68d116ce445d8c27a2a16267db08ff9b970c3e26b4601a2d96842",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "4e6c40a9cb921c10c0b00def4ffba2147a475f23f231e009381ed2b4e1b4593f",
+      "uri": "bundle:///blobs/snapshots/sha256/2a/2a9d15462bc68d116ce445d8c27a2a16267db08ff9b970c3e26b4601a2d96842.json"
+    },
+    {
+      "snapshot_id": "e99021a0de2d120e310af3c9a8d435c24eb79fac306dccb611804ccc7254651f",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "131ef00f77b61c084ece3ed7ae9d0cb685bc73d619236fe51031fa2090ef1573",
+      "uri": "bundle:///blobs/snapshots/sha256/e9/e99021a0de2d120e310af3c9a8d435c24eb79fac306dccb611804ccc7254651f.json"
+    },
+    {
+      "snapshot_id": "cd1d3d5489f51676d2b31b1051a7ddd1649103d2aa38c582a3f491122ccba342",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "3ebfb4bf6721db5311024b52aaae37cc6553738cebbc050538035c5b3c237b02",
+      "uri": "bundle:///blobs/snapshots/sha256/cd/cd1d3d5489f51676d2b31b1051a7ddd1649103d2aa38c582a3f491122ccba342.json"
+    },
+    {
+      "snapshot_id": "4277196b2c5e67bc0dcff2ff5a686e53bb76b192144b7faa3e63a00bb181e461",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "6266ff6162c6f48c5623c2e931479c3c771ca22ca578c3466b9a010458aae395",
+      "uri": "bundle:///blobs/snapshots/sha256/42/4277196b2c5e67bc0dcff2ff5a686e53bb76b192144b7faa3e63a00bb181e461.json"
+    },
+    {
+      "snapshot_id": "f5e6503967b7e7681fcf3f0a2ad9497363bf7efe902ef169e22e2c74d3892e82",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "e224348b020e9fd1cf20b15ec5359bae6af911f875f2e9eec219f583599dd7f5",
+      "uri": "bundle:///blobs/snapshots/sha256/f5/f5e6503967b7e7681fcf3f0a2ad9497363bf7efe902ef169e22e2c74d3892e82.json"
+    },
+    {
+      "snapshot_id": "425b3f43a0be67e4c93ccac6bc2e310852a96d79c3359159c593850f6b22573b",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "f4f08871489f120d17d0b4dd7c8cfccd8fbb150325f2b48a1bf93afecc04bb32",
+      "uri": "bundle:///blobs/snapshots/sha256/42/425b3f43a0be67e4c93ccac6bc2e310852a96d79c3359159c593850f6b22573b.json"
+    },
+    {
+      "snapshot_id": "e6d57b82e237433579a03ead1e39c845c238e94f9e201f6bb8c3ef53c74a0099",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "01b82bd8ae19af0100782857d4762bb0542bc2c33c40a693b9e5111c26042e93",
+      "uri": "bundle:///blobs/snapshots/sha256/e6/e6d57b82e237433579a03ead1e39c845c238e94f9e201f6bb8c3ef53c74a0099.json"
+    },
+    {
+      "snapshot_id": "0a48278b29c8ab9a4644f4a47ec3674838bdcac55a418804f24d7058f538f19a",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "5196de046fc3e732c637207854e2c6cdfb2b345b27d0bdd2b0059a294427c1f6",
+      "uri": "bundle:///blobs/snapshots/sha256/0a/0a48278b29c8ab9a4644f4a47ec3674838bdcac55a418804f24d7058f538f19a.json"
+    },
+    {
+      "snapshot_id": "87a77c802f9793978cb8ef923a61e93454bc0426ab82787ba917136724194691",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "9601d288e894bfa7a3da6fd71c36f7ea87c193bc8dab84637ad194e0a38aab5d",
+      "uri": "bundle:///blobs/snapshots/sha256/87/87a77c802f9793978cb8ef923a61e93454bc0426ab82787ba917136724194691.json"
+    }
+  ]
+}

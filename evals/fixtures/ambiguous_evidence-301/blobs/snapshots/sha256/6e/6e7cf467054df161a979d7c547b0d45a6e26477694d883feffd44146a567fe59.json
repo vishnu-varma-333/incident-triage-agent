@@ -1,0 +1,1 @@
+{"args":{"attribute":"feature_flag.fast_checkout_v2","end":"2026-12-30T05:47:50Z","service":"checkout-api","start":"2026-12-30T05:41:20Z"},"payload":{"attribute":"feature_flag.fast_checkout_v2","groups":[{"error_rate":0.2636,"errors":29,"requests":110,"value":""}],"service_name":"checkout-api","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

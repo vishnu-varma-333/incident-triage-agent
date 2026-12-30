@@ -119,3 +119,18 @@ async def test_parallel_run_replays_offline() -> None:
     )
     assert again == first
     assert {a.name for a in SPECIALISTS} <= set(again.agent_calls)
+
+
+def test_every_specialist_sees_what_it_may_ask_for() -> None:
+    """Except the change agent's attribute comparison, every permitted tool's output is visible."""
+    for agent in SPECIALISTS:
+        hidden = [t for t in agent.tools if not t.startswith(agent.sees)]
+        assert hidden == [], (agent.name, hidden)
+
+
+async def test_the_lead_receives_the_specialists_findings() -> None:
+    found = report() | {"findings": [{"statement": "UNIQUE-FINDING", "evidence": ["E1"]}]}
+    model = ByRole(found, assessment(ready=True))
+    await MultiAgentInvestigator(FakeGateway(), model).investigate(ALERT)
+    lead = next(r for r in model.requests if r.schema_name == "Conclusion")
+    assert "UNIQUE-FINDING" in lead.user

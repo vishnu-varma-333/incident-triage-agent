@@ -1,0 +1,9 @@
+{
+  "alert_id": "alert-d4db57fd7487",
+  "service_name": "catalog-api",
+  "alert_type": "error_rate",
+  "environment": "prod",
+  "severity": "critical",
+  "fired_at": "2026-12-30T05:45:43Z",
+  "summary": "error_rate threshold breached on catalog-api"
+}

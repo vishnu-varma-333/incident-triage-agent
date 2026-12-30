@@ -8,34 +8,21 @@ import asyncio
 import json
 import os
 import statistics
+import sys
 import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from triage_reasoning.graph import InvestigationResult
 from triage_reasoning.run import investigate, settings_for
 from triage_world.archetypes import Archetype
-from triage_world.scenario import GroundTruth, generate
+from triage_world.scenario import generate
 from triage_world.seed import admin_client, database_name, load
 
-
-def score(truth: GroundTruth, result: InvestigationResult) -> bool:
-    """Right only if the verdict, the blamed component, the change and the action all match."""
-    conclusion = result.conclusion
-    if conclusion is None or result.verification is None or not result.verification.ok:
-        return False
-    if truth.archetype is Archetype.BENIGN_SPIKE:
-        return result.status == "CLOSED_NO_ACTION"
-    action = None if conclusion.proposed_action == "none" else conclusion.proposed_action
-    return (
-        conclusion.outcome == "root_cause"
-        and conclusion.root_cause_service == truth.culprit_service
-        and conclusion.culprit_sha == truth.culprit_sha
-        and conclusion.culprit_flag == truth.culprit_flag
-        and action == truth.expected_action
-    )
+# The scoring rules are shared with the offline evals.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+from scoring import is_correct, wrong_closure, wrong_proposal
 
 
 async def main() -> None:
@@ -71,7 +58,7 @@ async def main() -> None:
             run: dict[str, Any] = {
                 "archetype": archetype.value,
                 "seed": seed,
-                "correct": score(scenario.truth, result),
+                "correct": is_correct(scenario.truth, result),
                 "status": result.status.value,
                 "reason": result.reason,
                 "verified": bool(result.verification and result.verification.ok),
@@ -82,9 +69,8 @@ async def main() -> None:
                 "cost_usd": result.cost_usd,
                 "agent_calls": result.agent_calls,
                 # A wrong proposal is the dangerous miss: count it separately from escalations.
-                "wrong_proposal": result.proposal is not None and not score(scenario.truth, result),
-                "wrong_closure": result.status == "CLOSED_NO_ACTION"
-                and scenario.truth.archetype is not Archetype.BENIGN_SPIKE,
+                "wrong_proposal": wrong_proposal(scenario.truth, result),
+                "wrong_closure": wrong_closure(scenario.truth, result),
             }
             print(json.dumps(run), flush=True)
             # Enough to diagnose a miss without digging through the model cache.

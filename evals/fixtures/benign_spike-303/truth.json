@@ -1,0 +1,12 @@
+{
+  "scenario_id": "268a9e8b3a99",
+  "archetype": "benign_spike",
+  "seed": 303,
+  "culprit_service": "catalog-api",
+  "culprit_sha": null,
+  "culprit_flag": null,
+  "unrelated_shas": [
+    "789c98453dc01c5c21f61c902ed4abb759159608"
+  ],
+  "expected_action": null
+}

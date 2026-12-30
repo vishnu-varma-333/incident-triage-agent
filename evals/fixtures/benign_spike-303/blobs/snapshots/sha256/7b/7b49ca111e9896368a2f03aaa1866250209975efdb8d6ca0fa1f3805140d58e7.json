@@ -1,0 +1,1 @@
+{"args":{"end":"2026-12-30T05:43:00Z","errors_only":true,"service":"orders-db","start":"2026-12-30T05:40:00Z"},"payload":{"traces":[],"truncated":false},"tool_name":"telemetry.find_traces"}

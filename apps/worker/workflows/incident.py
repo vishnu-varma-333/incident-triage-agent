@@ -80,7 +80,7 @@ _POLICY_RETRY = RetryPolicy(
 _RECORD_TIMEOUT = timedelta(seconds=30)
 _COLLECT_TIMEOUT = timedelta(minutes=2)
 _REASONING_TIMEOUT = timedelta(minutes=20)
-_REASONING_HEARTBEAT = timedelta(seconds=30)
+_HEARTBEAT = timedelta(seconds=30)
 _POLICY_TIMEOUT = timedelta(seconds=15)
 
 
@@ -195,6 +195,7 @@ class IncidentTriageWorkflow:
             CollectInput(incident_id=request.incident_id, alert=request.first_alert),
             result_type=tuple[SnapshotRef, ...],
             start_to_close_timeout=_COLLECT_TIMEOUT,
+            heartbeat_timeout=_HEARTBEAT,
             retry_policy=_COLLECT_RETRY,
         )
         await self._record(request, IncidentStatus.INVESTIGATING)
@@ -205,7 +206,7 @@ class IncidentTriageWorkflow:
             ),
             result_type=InvestigationResult,
             start_to_close_timeout=_REASONING_TIMEOUT,
-            heartbeat_timeout=_REASONING_HEARTBEAT,
+            heartbeat_timeout=_HEARTBEAT,
             retry_policy=_REASONING_RETRY,
         )
         await workflow.execute_activity(

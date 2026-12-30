@@ -1,0 +1,61 @@
+{
+  "status": "NEEDS_HUMAN_INVESTIGATION",
+  "reason": "model_output_invalid",
+  "hypotheses": [],
+  "conclusion": null,
+  "verification": null,
+  "proposal": null,
+  "usage": {
+    "steps": 3,
+    "tool_calls": 6,
+    "tokens": 15387,
+    "stale_rounds": 0,
+    "cost_usd": 0.0045507
+  },
+  "cost_usd": 0.0045507,
+  "revisions": 0,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 1,
+    "changes": 1,
+    "dependencies": 1
+  },
+  "manifest": [
+    {
+      "snapshot_id": "0107df23574a120dca0d6e17fda8679da76cff4040e7f191fd7b65a0bba2bed3",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "07fe0dc56581bcdb09e6f849140a65469413c07142193a51575d314260cdf079",
+      "uri": "bundle:///blobs/snapshots/sha256/01/0107df23574a120dca0d6e17fda8679da76cff4040e7f191fd7b65a0bba2bed3.json"
+    },
+    {
+      "snapshot_id": "1a236ca7a0e163cc232c0145ee8c0c37834a7fe68b8856023d62ec98247c1020",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "03a3568461bf88fc7b53f8b2b52e5fc65acdcb2a8373a654ef84cce7de976681",
+      "uri": "bundle:///blobs/snapshots/sha256/1a/1a236ca7a0e163cc232c0145ee8c0c37834a7fe68b8856023d62ec98247c1020.json"
+    },
+    {
+      "snapshot_id": "1aed0b8420d6a6ec060bbce83d58f5ee44e7ef5538d7407996a3b724c0e98c7d",
+      "tool_name": "git.list_deploys",
+      "args_hash": "a5a3771a1561ba132c85a9887958985d62d66e3c9f29d4aad2b501424a4b8ba1",
+      "uri": "bundle:///blobs/snapshots/sha256/1a/1aed0b8420d6a6ec060bbce83d58f5ee44e7ef5538d7407996a3b724c0e98c7d.json"
+    },
+    {
+      "snapshot_id": "723dffb406973281d5f70042ddfb39500acd1733df1badb7be1b9170036b3e14",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "a5a3771a1561ba132c85a9887958985d62d66e3c9f29d4aad2b501424a4b8ba1",
+      "uri": "bundle:///blobs/snapshots/sha256/72/723dffb406973281d5f70042ddfb39500acd1733df1badb7be1b9170036b3e14.json"
+    },
+    {
+      "snapshot_id": "7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+      "uri": "bundle:///blobs/snapshots/sha256/7a/7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3.json"
+    },
+    {
+      "snapshot_id": "77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+      "uri": "bundle:///blobs/snapshots/sha256/77/77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43.json"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"args":{"attribute":"version","end":"2026-12-30T05:42:22Z","service":"edge-gateway","start":"2026-12-30T05:00:00Z"},"payload":{"attribute":"version","groups":[{"error_rate":0.0812,"errors":130,"requests":1600,"value":""}],"service_name":"edge-gateway","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

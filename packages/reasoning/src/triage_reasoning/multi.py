@@ -65,7 +65,7 @@ SPECIALISTS = (
             "telemetry.service_metrics",
         ),
         ("runbooks.", "telemetry.log_error_summary", "telemetry.find_traces",
-         "telemetry.get_trace"),
+         "telemetry.get_trace", "telemetry.service_metrics"),
     ),
 )  # fmt: skip
 

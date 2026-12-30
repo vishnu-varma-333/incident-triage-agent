@@ -1,0 +1,1 @@
+{"args":{"attribute":"operation","end":"2026-12-30T05:42:22Z","service":"payments-svc","start":"2026-12-30T05:00:00Z"},"payload":{"attribute":"operation","groups":[{"error_rate":0.1525,"errors":122,"requests":800,"value":""}],"service_name":"payments-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

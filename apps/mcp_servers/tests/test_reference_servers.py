@@ -57,7 +57,10 @@ async def test_flag_change_is_not_a_deploy(tmp_path: Path) -> None:
     async with Client(git_server(path)) as client:
         changes = (await client.call_tool("list_flag_changes", WEEK)).structured_content
     assert changes is not None
-    assert [(c["from_percent"], c["to_percent"]) for c in changes["flag_changes"]] == [(10, 100)]
+    assert [(c["from_percent"], c["to_percent"]) for c in changes["flag_changes"]] == [
+        (0, 10),
+        (10, 100),
+    ]
 
 
 async def test_unknown_sha_is_an_error_not_an_empty_answer(tmp_path: Path) -> None:

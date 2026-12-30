@@ -119,7 +119,7 @@ async def test_flag_errors_hit_only_flagged_requests(
 async def test_error_rate_can_be_compared_across_flag_values(
     scenarios: dict[Archetype, Scenario], readonly: ClickHouse
 ) -> None:
-    args = {"service": "checkout-api", "attribute": f"feature_flag.{FLAG}", **EARLIER}
+    args = {"service": "checkout-api", "attribute": f"feature_flag.{FLAG}", **RECENT}
     scenario = scenarios[Archetype.BAD_FEATURE_FLAG]
     result = await call(readonly, scenario, "error_rate_by_attribute", args)
     rates = {g["value"]: g["error_rate"] for g in result["groups"]}

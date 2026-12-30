@@ -1,0 +1,310 @@
+{
+  "settings": {
+    "model": "openai/gpt-6-luna",
+    "reasoning_effort": "medium",
+    "max_output_tokens": 6000,
+    "max_rounds": 2,
+    "max_revisions": 1,
+    "min_confidence": 0.6,
+    "budget": {
+      "max_steps": 14,
+      "max_tool_calls": 30,
+      "token_budget": 200000,
+      "max_stale_rounds": 2,
+      "max_cost_usd": 0.1
+    },
+    "agent_models": {}
+  },
+  "mode": "multi",
+  "calls": [
+    {
+      "tool": "telemetry.log_error_summary",
+      "args": {
+        "start": "2026-12-30T05:15:43+00:00",
+        "end": "2026-12-30T05:46:43+00:00"
+      },
+      "ref": {
+        "snapshot_id": "c616989ff3de505c4debcea20d4baef07e73b24b61834d5cc50af98566b057ed",
+        "tool_name": "telemetry.log_error_summary",
+        "args_hash": "5f883cd78aa2ed5331da171db076009d05fc7e58752b63f1b8869984e6a1c741",
+        "uri": "bundle:///blobs/snapshots/sha256/c6/c616989ff3de505c4debcea20d4baef07e73b24b61834d5cc50af98566b057ed.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.service_metrics",
+      "args": {
+        "service": "catalog-api",
+        "start": "2026-12-30T05:15:43+00:00",
+        "end": "2026-12-30T05:46:43+00:00"
+      },
+      "ref": {
+        "snapshot_id": "1a3baae3bd74abfaafaa31fd58f6d2dd54c3b450567e3eb1307f292fb9470ec0",
+        "tool_name": "telemetry.service_metrics",
+        "args_hash": "31b140e7a107e896fb4ebbc823a6082a4e328c7148df09889ed52106fde3bf8f",
+        "uri": "bundle:///blobs/snapshots/sha256/1a/1a3baae3bd74abfaafaa31fd58f6d2dd54c3b450567e3eb1307f292fb9470ec0.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.list_deploys",
+      "args": {
+        "start": "2026-12-23T05:45:43+00:00",
+        "end": "2026-12-30T05:46:43+00:00"
+      },
+      "ref": {
+        "snapshot_id": "6a52d7762fd255292883a153bc31665bd43b8b0cbad654928de5765d3046cff6",
+        "tool_name": "git.list_deploys",
+        "args_hash": "3406284d650051558fdc104821bb948a30a3a5a510955e90ff0d882bfa7ec0ae",
+        "uri": "bundle:///blobs/snapshots/sha256/6a/6a52d7762fd255292883a153bc31665bd43b8b0cbad654928de5765d3046cff6.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.list_flag_changes",
+      "args": {
+        "start": "2026-12-23T05:45:43+00:00",
+        "end": "2026-12-30T05:46:43+00:00"
+      },
+      "ref": {
+        "snapshot_id": "78e95c356f3b572ad3dc7da3d239294f44e85e4ac2805cb4f8aa508bbb98636d",
+        "tool_name": "git.list_flag_changes",
+        "args_hash": "3406284d650051558fdc104821bb948a30a3a5a510955e90ff0d882bfa7ec0ae",
+        "uri": "bundle:///blobs/snapshots/sha256/78/78e95c356f3b572ad3dc7da3d239294f44e85e4ac2805cb4f8aa508bbb98636d.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "runbooks.get_dependencies",
+      "args": {
+        "service": "catalog-api"
+      },
+      "ref": {
+        "snapshot_id": "7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3",
+        "tool_name": "runbooks.get_dependencies",
+        "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+        "uri": "bundle:///blobs/snapshots/sha256/7a/7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "runbooks.get_runbook",
+      "args": {
+        "service": "catalog-api"
+      },
+      "ref": {
+        "snapshot_id": "77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43",
+        "tool_name": "runbooks.get_runbook",
+        "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+        "uri": "bundle:///blobs/snapshots/sha256/77/77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.get_trace",
+      "args": {
+        "trace_id": "23ad35116129fef27c5d9e59a83c1d45"
+      },
+      "ref": {
+        "snapshot_id": "db725c44c11efd3b2431ffe85f27577c44a2af0fcef171ca5c9486792a759683",
+        "tool_name": "telemetry.get_trace",
+        "args_hash": "370c083417461b752f47533418217d63b3e283fcfb22ef6f1822725579869269",
+        "uri": "bundle:///blobs/snapshots/sha256/db/db725c44c11efd3b2431ffe85f27577c44a2af0fcef171ca5c9486792a759683.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.query_logs",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "service": "catalog-api",
+        "severity": "ERROR"
+      },
+      "ref": {
+        "snapshot_id": "1b201959fb9d01c92e4fe45ead57ff0c58a3bcca0af3db29cc7155126461d502",
+        "tool_name": "telemetry.query_logs",
+        "args_hash": "857b572a291532a3c72854628c92b9490eec1a6ade19debdf3d3e7b53f64b500",
+        "uri": "bundle:///blobs/snapshots/sha256/1b/1b201959fb9d01c92e4fe45ead57ff0c58a3bcca0af3db29cc7155126461d502.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.get_commit_diff",
+      "args": {
+        "sha": "149f661ede88b402873bc10d4494b6c2f0a1d632"
+      },
+      "ref": {
+        "snapshot_id": "7a9615ac36329133b6151a741445dc769ae3d943e6d37b97d5a3d8fa6b2f4e61",
+        "tool_name": "git.get_commit_diff",
+        "args_hash": "78f758b85a5f97ad0f024118766a216da4fecd9d3dbe5a362a135aed6543720e",
+        "uri": "bundle:///blobs/snapshots/sha256/7a/7a9615ac36329133b6151a741445dc769ae3d943e6d37b97d5a3d8fa6b2f4e61.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.list_commits",
+      "args": {
+        "service": "catalog-api",
+        "start": "2026-12-27T05:00:43Z",
+        "end": "2026-12-30T05:46:43Z"
+      },
+      "ref": {
+        "snapshot_id": "3bc12b581cf95db9ed8b1c01e62b6d1c23782094feabce6526fb4b12cd27765f",
+        "tool_name": "git.list_commits",
+        "args_hash": "d5cad6fe45968188a2a51fda22d3197ed519baddac8d28c90937cbf249bea639",
+        "uri": "bundle:///blobs/snapshots/sha256/3b/3bc12b581cf95db9ed8b1c01e62b6d1c23782094feabce6526fb4b12cd27765f.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.get_trace",
+      "args": {
+        "trace_id": "23ad35116129fef27c5d9e59a83c1d45"
+      },
+      "ref": {
+        "snapshot_id": "db725c44c11efd3b2431ffe85f27577c44a2af0fcef171ca5c9486792a759683",
+        "tool_name": "telemetry.get_trace",
+        "args_hash": "370c083417461b752f47533418217d63b3e283fcfb22ef6f1822725579869269",
+        "uri": "bundle:///blobs/snapshots/sha256/db/db725c44c11efd3b2431ffe85f27577c44a2af0fcef171ca5c9486792a759683.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.service_metrics",
+      "args": {
+        "service": "redis-cache",
+        "start": "2026-12-30T05:15:43+00:00",
+        "end": "2026-12-30T05:46:43+00:00"
+      },
+      "ref": {
+        "snapshot_id": "5df49627c02d1c9467723eb5cb38ca627d278be3b78bbd1fc08a412fe397e934",
+        "tool_name": "telemetry.service_metrics",
+        "args_hash": "16e833f4222380473c2fb3021663c5f4e733dd77156146257b39796c568a7613",
+        "uri": "bundle:///blobs/snapshots/sha256/5d/5df49627c02d1c9467723eb5cb38ca627d278be3b78bbd1fc08a412fe397e934.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.query_logs",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "service": "catalog-api",
+        "severity": "WARN"
+      },
+      "ref": {
+        "snapshot_id": "97620bc2d5993a01994497f8053ef367781f73364e38b5d4ee882fdb94dcba54",
+        "tool_name": "telemetry.query_logs",
+        "args_hash": "37372d1e6cd2dd605591c0d1c51f4290b359f88c7471bdbd8d6477ee70e4695a",
+        "uri": "bundle:///blobs/snapshots/sha256/97/97620bc2d5993a01994497f8053ef367781f73364e38b5d4ee882fdb94dcba54.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.service_metrics",
+      "args": {
+        "service": "orders-db",
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z"
+      },
+      "ref": {
+        "snapshot_id": "0b8c0e3b7147d15467ac938b10881e3c344d2568ee292f8bc38f05c97d3248c5",
+        "tool_name": "telemetry.service_metrics",
+        "args_hash": "73c57197ce1ee6c4c200a4492e8773b1a14bfe1a0337afdcad36e133299dec21",
+        "uri": "bundle:///blobs/snapshots/sha256/0b/0b8c0e3b7147d15467ac938b10881e3c344d2568ee292f8bc38f05c97d3248c5.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.query_logs",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "service": "catalog-api",
+        "severity": "INFO"
+      },
+      "ref": {
+        "snapshot_id": "8743625cf2c9ee3507df9d2f5afac9ced55b58e5ca098b6c213bfc8fefd07c0e",
+        "tool_name": "telemetry.query_logs",
+        "args_hash": "fb7827b0870a34a43ec29081f83f960021cc0e99c7b9df6154456d7687a69ff4",
+        "uri": "bundle:///blobs/snapshots/sha256/87/8743625cf2c9ee3507df9d2f5afac9ced55b58e5ca098b6c213bfc8fefd07c0e.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.get_trace",
+      "args": {
+        "trace_id": "0bc8e45523731e01cee738f0f19c0748"
+      },
+      "ref": {
+        "snapshot_id": "922b6a44f95f804aa732dcec3d29f1adb985f5e83f1451a8a69196a1043cdf3f",
+        "tool_name": "telemetry.get_trace",
+        "args_hash": "812e35edb67b39b3510825bb25d7558544dc310ca57600df618d1fbc5a0c1942",
+        "uri": "bundle:///blobs/snapshots/sha256/92/922b6a44f95f804aa732dcec3d29f1adb985f5e83f1451a8a69196a1043cdf3f.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.list_deploys",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "service": "catalog-api"
+      },
+      "ref": {
+        "snapshot_id": "35b994f8f9844ab9a1a36de8af599c874dc83f37ec846996413379d1f7fd2c5b",
+        "tool_name": "git.list_deploys",
+        "args_hash": "5ac7a73dcc9435445631d6002c5639a3fce82d4abc8e72555e690188e7cc19f6",
+        "uri": "bundle:///blobs/snapshots/sha256/35/35b994f8f9844ab9a1a36de8af599c874dc83f37ec846996413379d1f7fd2c5b.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "git.list_flag_changes",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z"
+      },
+      "ref": {
+        "snapshot_id": "8c513e4c2a87bbd41b9eb21762fa4b6c3b878525880c35c849589c08258619bb",
+        "tool_name": "git.list_flag_changes",
+        "args_hash": "4906a1f765d9a06e2d9be0c4efef2940adb31c9b832f6550edd0643ec5e85954",
+        "uri": "bundle:///blobs/snapshots/sha256/8c/8c513e4c2a87bbd41b9eb21762fa4b6c3b878525880c35c849589c08258619bb.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.find_traces",
+      "args": {
+        "service": "catalog-api",
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "errors_only": true
+      },
+      "ref": {
+        "snapshot_id": "a947d84a7806761144f3f4d2ec7aaa2010089ce8e51f9cecfda08bcdedab3174",
+        "tool_name": "telemetry.find_traces",
+        "args_hash": "48cc630258e9f681b105a6943f6fbe2eb5c71194923d8638c35aefb68ca0c610",
+        "uri": "bundle:///blobs/snapshots/sha256/a9/a947d84a7806761144f3f4d2ec7aaa2010089ce8e51f9cecfda08bcdedab3174.json"
+      },
+      "error": null
+    },
+    {
+      "tool": "telemetry.query_logs",
+      "args": {
+        "start": "2026-12-30T05:39:00Z",
+        "end": "2026-12-30T05:43:00Z",
+        "service": "catalog-api",
+        "severity": "INFO"
+      },
+      "ref": {
+        "snapshot_id": "8743625cf2c9ee3507df9d2f5afac9ced55b58e5ca098b6c213bfc8fefd07c0e",
+        "tool_name": "telemetry.query_logs",
+        "args_hash": "fb7827b0870a34a43ec29081f83f960021cc0e99c7b9df6154456d7687a69ff4",
+        "uri": "bundle:///blobs/snapshots/sha256/87/8743625cf2c9ee3507df9d2f5afac9ced55b58e5ca098b6c213bfc8fefd07c0e.json"
+      },
+      "error": null
+    }
+  ]
+}

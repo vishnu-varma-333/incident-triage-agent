@@ -1,0 +1,9 @@
+{
+  "alert_id": "alert-da95d7320b68",
+  "service_name": "edge-gateway",
+  "alert_type": "error_rate",
+  "environment": "prod",
+  "severity": "critical",
+  "fired_at": "2026-12-30T05:42:30Z",
+  "summary": "error_rate threshold breached on edge-gateway"
+}

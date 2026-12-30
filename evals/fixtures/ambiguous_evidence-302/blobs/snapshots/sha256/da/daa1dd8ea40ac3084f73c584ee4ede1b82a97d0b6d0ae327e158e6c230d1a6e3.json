@@ -1,0 +1,1 @@
+{"args":{"end":"2026-12-30T05:48:17+00:00","start":"2026-12-23T05:47:17+00:00"},"payload":{"flag_changes":[{"actor":"release-bot","changed_at":"2026-12-30T05:40:47Z","flag":"fast_checkout_v2","from_percent":0,"service":"checkout-api","to_percent":75}]},"tool_name":"git.list_flag_changes"}

@@ -1,0 +1,1 @@
+{"args":{"attribute":"deploy_sha","end":"2026-12-30T05:50:09+00:00","service":"payments-svc","start":"2026-12-30T05:19:09+00:00"},"payload":{"attribute":"deploy_sha","groups":[{"error_rate":0.1317,"errors":79,"requests":600,"value":""}],"service_name":"payments-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

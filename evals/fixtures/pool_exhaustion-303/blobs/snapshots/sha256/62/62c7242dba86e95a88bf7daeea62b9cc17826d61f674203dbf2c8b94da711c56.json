@@ -1,0 +1,1 @@
+{"args":{"attribute":"caller","end":"2026-12-30T05:40:42Z","service":"inventory-svc","start":"2026-12-30T05:25:00Z"},"payload":{"attribute":"caller","groups":[{"error_rate":0.3401,"errors":100,"requests":294,"value":""}],"service_name":"inventory-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

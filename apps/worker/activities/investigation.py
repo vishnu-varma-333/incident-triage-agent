@@ -85,7 +85,7 @@ class InvestigationActivities:
 
     @activity.defn(name=COLLECT_EVIDENCE)
     async def collect_initial_evidence(self, request: CollectInput) -> tuple[SnapshotRef, ...]:
-        async with self.gateways() as gateway:
+        async with _heartbeating(self.heartbeat_seconds), self.gateways() as gateway:
             book = await collect_initial_evidence(gateway, request.alert)
         return tuple(item.ref for item in book.items)
 

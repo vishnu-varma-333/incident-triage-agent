@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars. Never put secret values here; see README.md.
+temporal_address = "temporal.internal.example:7233"
+clickhouse_url   = "https://clickhouse.internal.example:8443"
+scenario         = "replace_with_seeded_scenario_id"

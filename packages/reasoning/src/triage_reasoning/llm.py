@@ -56,7 +56,11 @@ class CacheMissError(LookupError):
 class LiteLLMClient:
     """Provider-agnostic call with a strict JSON schema. No sampling parameters are sent."""
 
-    def __init__(self, api_base: str | None = None, api_key: str | None = None) -> None:
+    def __init__(
+        self, api_base: str | None = None, api_key: str | None = None, retries: int = 0
+    ) -> None:
+        """retries stays 0 under Temporal, which owns them; scripts run without it."""
+        self.retries = retries
         self.api_base = api_base
         self.api_key = api_key
 
@@ -90,7 +94,7 @@ class LiteLLMClient:
             api_base=self.api_base,
             api_key=self.api_key,
             timeout=90,
-            num_retries=0,  # Temporal owns retries
+            num_retries=self.retries,
         )
         usage = response.usage
         details = getattr(usage, "prompt_tokens_details", None)

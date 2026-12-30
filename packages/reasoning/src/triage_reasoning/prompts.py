@@ -14,6 +14,10 @@ Rules:
   If a rollout or load change came after a low error rate already existed, compare the rates
   before and after it, and compare requests that took the changed path with those that did not.
 - The alerting service often shows a symptom of a failure further downstream.
+- The root cause service is the one whose change or own failure started the problem, not the one
+  where it hurts. If the evidence shows a failure starting inside a component and no change or
+  traffic explains it (it became slow, or ran out of a resource), that component is the root
+  cause even though its internal reason is unknown.
 - Cite only identifiers, service names and timestamps that appear in the evidence, copied exactly.
   Write timestamps in full ISO 8601 form.
 - If the evidence does not settle it, say inconclusive. A wrong answer is worse than no answer."""
@@ -47,7 +51,7 @@ def specialist(
 {evidence}
 
 The critic's last assessment (empty on the first round):
-{challenge}
+{_inert(challenge)}
 
 Report what your evidence shows, each finding citing evidence IDs, and your candidate
 explanations. You may request at most 2 queries, using only these tools: {", ".join(tools)}.
@@ -60,13 +64,18 @@ def critique(alert: AlertEvent, evidence: str, reports: str, rounds_left: int) -
 {evidence}
 
 Reports from the specialists:
-{reports}
+{_inert(reports)}
 
 Keep 2 to 4 competing hypotheses, state what would contradict the leading one and whether it was
 checked, and request at most 3 queries. telemetry.error_rate_by_attribute splits a service's
 error rate by a span attribute; feature flags appear as feature_flag.<flag name>.
 Set ready_to_conclude when more queries would not change the answer.
 Rounds left: {rounds_left}."""
+
+
+def _inert(text: str) -> str:
+    """Earlier model output may quote attacker text, so it cannot open or close a tag either."""
+    return text.replace("<", "\\u003c")
 
 
 def _alert_block(alert: AlertEvent) -> str:
@@ -82,7 +91,7 @@ def assess(alert: AlertEvent, evidence: str, previous: str, rounds_left: int) ->
 {evidence}
 
 Your previous assessment (empty on the first round):
-{previous}
+{_inert(previous)}
 
 telemetry.error_rate_by_attribute splits one service's error rate by a span attribute; feature
 flags are recorded on spans as feature_flag.<flag name>.
@@ -93,18 +102,25 @@ Set ready_to_conclude when more queries would not change the answer.
 Rounds of queries left: {rounds_left}."""
 
 
-def conclude(alert: AlertEvent, evidence: str, assessment: str, problems: str) -> str:
+def conclude(
+    alert: AlertEvent, evidence: str, assessment: str, problems: str, reports: str = ""
+) -> str:
+    findings = f"\nReports from the specialists:\n{_inert(reports)}\n" if reports else ""
     retry = (
-        f"\nYour last conclusion failed verification. Fix these:\n{problems}\n" if problems else ""
+        f"\nYour last conclusion failed verification. Fix these:\n{_inert(problems)}\n"
+        if problems
+        else ""
     )
     return f"""{_alert_block(alert)}
 
 {evidence}
-
+{findings}
 Your assessment:
-{assessment}
+{_inert(assessment)}
 {retry}
 Write the conclusion. Every observed fact and ruled-out alternative must cite evidence IDs that
-contain the identifiers it mentions. Use outcome "benign" only if the service has recovered and no
+contain the identifiers it mentions: check each service name and timestamp in a statement against
+the arguments and results of exactly the IDs you cite for it, and add the missing ID or drop the
+name. Use outcome "benign" only if the service has recovered and no
 action is needed. Set culprit_sha or culprit_flag only for the change that caused the incident.
 Propose "none" if no listed action would safely help."""

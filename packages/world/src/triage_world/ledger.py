@@ -21,6 +21,8 @@ class Deploy(DomainModel):
     previous_sha: str | None
     version: str
     deployed_at: AwareDatetime
+    migrations_run: tuple[str, ...] = ()
+    """Schema migrations the deploy applied, as a deployment log records them."""
 
 
 class FlagChange(DomainModel):

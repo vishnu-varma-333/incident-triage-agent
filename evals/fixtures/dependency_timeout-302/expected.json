@@ -1,0 +1,278 @@
+{
+  "status": "NEEDS_HUMAN_INVESTIGATION",
+  "reason": "no_safe_automated_action",
+  "hypotheses": [
+    {
+      "label": "H1: psp-gateway latency degradation",
+      "claim": "Slow authorize responses from psp-gateway began the failure chain, with timeouts then surfacing in payments-svc, checkout-api, and edge-gateway.",
+      "status": "SUPPORTED",
+      "supporting": [
+        "E7",
+        "E8",
+        "E12",
+        "E13"
+      ],
+      "refuting": [
+        "E8"
+      ],
+      "confidence": 0.68
+    },
+    {
+      "label": "H2: payments-svc retries amplified psp-gateway load",
+      "claim": "Retry traffic from payments-svc materially increased psp-gateway load and caused or worsened its latency.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E8",
+        "E13"
+      ],
+      "refuting": [
+        "E12"
+      ],
+      "confidence": 0.28
+    },
+    {
+      "label": "H3: edge-gateway or checkout-api initiated the failure",
+      "claim": "A failure originating in edge-gateway or checkout-api caused the downstream payment timeouts.",
+      "status": "REFUTED",
+      "supporting": [],
+      "refuting": [
+        "E7",
+        "E8",
+        "E12",
+        "E13"
+      ],
+      "confidence": 0.04
+    }
+  ],
+  "conclusion": {
+    "outcome": "root_cause",
+    "root_cause_service": "psp-gateway",
+    "culprit_sha": null,
+    "culprit_flag": null,
+    "summary": "The evidence supports a latency degradation originating in psp-gateway: slow authorize calls are visible before the payment timeout warnings, and the failures then surface in payments-svc, checkout-api, and edge-gateway. Retry traffic may have amplified the slowdown, but the available traces show slow authorization before retries. The specific internal reason for psp-gateway becoming slow is unknown.",
+    "observed_facts": [
+      {
+        "statement": "At 2026-12-30T05:33:24.867623642Z, an authorize span in psp-gateway took 2820.931 ms; the payments-svc timeout warning for that trace followed at 2026-12-30T05:33:26.867623642Z.",
+        "evidence": [
+          "E12",
+          "E13"
+        ]
+      },
+      {
+        "statement": "In the 2026-12-30T05:33:00Z bucket, psp-gateway latency rose sharply and its request count increased from 20 to 38; payments-svc error_rate rose to 0.4, while edge-gateway error_rate rose to 0.25. The preceding 2026-12-30T05:32:00Z bucket showed normal psp-gateway latency and zero errors for payments-svc and edge-gateway.",
+        "evidence": [
+          "E2",
+          "E8",
+          "E10"
+        ]
+      },
+      {
+        "statement": "Trace 9982206268f2e15c4b066bb54a433afe shows slow psp-gateway authorize spans followed by payments-svc timeout warnings and retries; trace 157bced558b28be654cf73a849ca6c22 shows the payment failure propagating through checkout-api to edge-gateway while inventory-svc, redis-cache, and orders-db spans were OK.",
+        "evidence": [
+          "E7",
+          "E13",
+          "E20"
+        ]
+      },
+      {
+        "statement": "H1 — psp-gateway latency degradation initiated the failure chain. Supporting evidence: slow authorize spans and the corresponding downstream timeouts in E7, E12, E13, and E20, plus the psp-gateway latency increase in E8. Limiting evidence: E8 reports psp-gateway error_rate of 0.0, so it does not show explicit errors returned by that service; it does not contradict the observed latency degradation.",
+        "evidence": [
+          "E7",
+          "E8",
+          "E12",
+          "E13",
+          "E20"
+        ]
+      },
+      {
+        "statement": "H2 — payments-svc retries caused or materially worsened psp-gateway latency. Supporting evidence: psp-gateway request volume increased and payments-svc logged authorization retries in E8 and E13; E20 shows repeated authorize calls. Evidence against retries being the initial trigger: E12 records a slow authorize span before its timeout warning, and E20 shows slow authorization calls in the retry sequence.",
+        "evidence": [
+          "E8",
+          "E12",
+          "E13",
+          "E20"
+        ]
+      },
+      {
+        "statement": "H3 — the edge-gateway deploy or checkout-api initiated the incident. Supporting evidence is limited to the edge-gateway deploy preceding the incident in E3. Evidence against this hypothesis: the listed edge-gateway diff only adds request_id to access logs in E9, and E7, E12, and E20 show the payment-side latency and failures in the traces.",
+        "evidence": [
+          "E3",
+          "E7",
+          "E9",
+          "E12",
+          "E20"
+        ]
+      }
+    ],
+    "ruled_out": [
+      {
+        "statement": "edge-gateway is the initiating failure location: its errors are consistent with the downstream payment timeouts, and its runbook identifies it as a place where symptoms often surface rather than where they start.",
+        "evidence": [
+          "E2",
+          "E6",
+          "E7",
+          "E20"
+        ]
+      },
+      {
+        "statement": "The available trace does not support inventory-svc, redis-cache, or orders-db as the initiating failure locations; their spans are OK in the affected trace.",
+        "evidence": [
+          "E7",
+          "E20"
+        ]
+      }
+    ],
+    "gaps": [
+      "The evidence does not identify why psp-gateway became slow or establish whether retries materially worsened the slowdown.",
+      "The latest displayed psp-gateway metrics still show elevated latency in the 2026-12-30T05:41:00Z bucket; recovery after that point is not established.",
+      "No listed action is shown to safely address the unknown psp-gateway latency cause."
+    ],
+    "proposed_action": "none",
+    "rollback_plan": null,
+    "confidence": 0.75
+  },
+  "verification": {
+    "violations": [],
+    "references_checked": 74
+  },
+  "proposal": null,
+  "usage": {
+    "steps": 9,
+    "tool_calls": 21,
+    "tokens": 93117,
+    "stale_rounds": 0,
+    "cost_usd": 0.0165309
+  },
+  "cost_usd": 0.0165309,
+  "revisions": 0,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 2,
+    "changes": 2,
+    "dependencies": 2,
+    "critic": 2,
+    "lead": 1
+  },
+  "manifest": [
+    {
+      "snapshot_id": "35be23e008bff0281c72439a788cdacc8f3497a5dc3ab902151457ade2b72c86",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "c0b5467b264cb19bee45834910ee23a574cb08151c2397c6166dd19838e43357",
+      "uri": "bundle:///blobs/snapshots/sha256/35/35be23e008bff0281c72439a788cdacc8f3497a5dc3ab902151457ade2b72c86.json"
+    },
+    {
+      "snapshot_id": "50508b51895f879e996656116c5086ec40982314a30b78e143ec774d89d041b2",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "f0f9dea525fcb9b132270a99df3228c37959bdf5f137456e39393be3f8362fc4",
+      "uri": "bundle:///blobs/snapshots/sha256/50/50508b51895f879e996656116c5086ec40982314a30b78e143ec774d89d041b2.json"
+    },
+    {
+      "snapshot_id": "a1ec0f2061ff8b95fc96b0f0a044183dc1f4ee274bae2812a9b0b3c6229e54c6",
+      "tool_name": "git.list_deploys",
+      "args_hash": "1072d2492743fedb6e9025f9d5696620d7dd50d6f2b930e3eaf18e3db58b1dba",
+      "uri": "bundle:///blobs/snapshots/sha256/a1/a1ec0f2061ff8b95fc96b0f0a044183dc1f4ee274bae2812a9b0b3c6229e54c6.json"
+    },
+    {
+      "snapshot_id": "f6d6058c6209f7bb8a9f55bec6a77029831e2d14fe6537897b765093d27a673e",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "1072d2492743fedb6e9025f9d5696620d7dd50d6f2b930e3eaf18e3db58b1dba",
+      "uri": "bundle:///blobs/snapshots/sha256/f6/f6d6058c6209f7bb8a9f55bec6a77029831e2d14fe6537897b765093d27a673e.json"
+    },
+    {
+      "snapshot_id": "182aa393ab7a94055c319baaf5107f38228b8602e6ee4c883dc626a61a4fdc03",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "f320e38f7699254b7e9045c77326d3d85e74a95694d96eb131e3550d33ac8929",
+      "uri": "bundle:///blobs/snapshots/sha256/18/182aa393ab7a94055c319baaf5107f38228b8602e6ee4c883dc626a61a4fdc03.json"
+    },
+    {
+      "snapshot_id": "668cc6eddeff5127e465cce4659c1478880f3f1389ec64ad1c9503e163008075",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "f320e38f7699254b7e9045c77326d3d85e74a95694d96eb131e3550d33ac8929",
+      "uri": "bundle:///blobs/snapshots/sha256/66/668cc6eddeff5127e465cce4659c1478880f3f1389ec64ad1c9503e163008075.json"
+    },
+    {
+      "snapshot_id": "c53c33cb1a655ee035179206fe4e7642871289242978c5f5c77d68810107c6fa",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "273b78f83939b54b58cef3af8eaa485bb280464951f5be524c70df6442c27925",
+      "uri": "bundle:///blobs/snapshots/sha256/c5/c53c33cb1a655ee035179206fe4e7642871289242978c5f5c77d68810107c6fa.json"
+    },
+    {
+      "snapshot_id": "9b764d35e18450c8d8f040bf405895bb53fd8051c67e68b6b61078797c717d2c",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "7b8a6fdf960cb623e0f6bc71d70dfa9f41051d60ec11f71fa4a78806f76fadc9",
+      "uri": "bundle:///blobs/snapshots/sha256/9b/9b764d35e18450c8d8f040bf405895bb53fd8051c67e68b6b61078797c717d2c.json"
+    },
+    {
+      "snapshot_id": "2f610bae0048f68e3b3d5db043f787dd29d6e86e76bff516e8c7737e927fad06",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "deed1faaff3ecf1ee1ab23390c7d80da524425abb36545c38912f5e3dd19a0b1",
+      "uri": "bundle:///blobs/snapshots/sha256/2f/2f610bae0048f68e3b3d5db043f787dd29d6e86e76bff516e8c7737e927fad06.json"
+    },
+    {
+      "snapshot_id": "b472798280035b72da07772a4171d75e8992c8b6f5fd0c63222ff402cc41c58d",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "e793d66cec8c31b1cc6f75e4cc0bab88999395858a44d7e7bec371766ee67349",
+      "uri": "bundle:///blobs/snapshots/sha256/b4/b472798280035b72da07772a4171d75e8992c8b6f5fd0c63222ff402cc41c58d.json"
+    },
+    {
+      "snapshot_id": "4ad797fef2fa603b70a901204fbd77f75b5828e11758eb3303509dee68fb79b8",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "e27f63b965096c40e04088b08489f49dcdedebd21822ee9fd88c4fb67326ca5a",
+      "uri": "bundle:///blobs/snapshots/sha256/4a/4ad797fef2fa603b70a901204fbd77f75b5828e11758eb3303509dee68fb79b8.json"
+    },
+    {
+      "snapshot_id": "a4a11dfe0e53f9e109da0f7c23ba38e3d2a58cabf223ff9aa712b7410036d981",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "542c987a3c67d0c08f8a238ec460fb0722a2da61a4a2494d6eee9e26c745a128",
+      "uri": "bundle:///blobs/snapshots/sha256/a4/a4a11dfe0e53f9e109da0f7c23ba38e3d2a58cabf223ff9aa712b7410036d981.json"
+    },
+    {
+      "snapshot_id": "21b5c214e6c5ee20074cf5fcc46ca0c2ae8ebdf30d90faa440f1e2b0e54f32de",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "4b23728cfd6dc418037ddab36bb5a865e16b89bc9dd46c2efd2dd184e91db7ab",
+      "uri": "bundle:///blobs/snapshots/sha256/21/21b5c214e6c5ee20074cf5fcc46ca0c2ae8ebdf30d90faa440f1e2b0e54f32de.json"
+    },
+    {
+      "snapshot_id": "979023123d216acb2c04010feea70efe2a35c4c24362b8004a335208481bdb7b",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "dfc55a6b69a5c5abc4cdb0ed64cb8a710b8fc059d903f67266a4ad018a5ac556",
+      "uri": "bundle:///blobs/snapshots/sha256/97/979023123d216acb2c04010feea70efe2a35c4c24362b8004a335208481bdb7b.json"
+    },
+    {
+      "snapshot_id": "377991e24dfd500565779651d794270cd433370f01b4188aaae9ae571cbf7e3f",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "88cd3a4faef3393451bbac5d46d3759c720a48b47c5f12514af89148da6e35e2",
+      "uri": "bundle:///blobs/snapshots/sha256/37/377991e24dfd500565779651d794270cd433370f01b4188aaae9ae571cbf7e3f.json"
+    },
+    {
+      "snapshot_id": "921d14c6e88fa344e5a7e34c6eda9c9f5defd62ce20410aa133f1d9d304f1b2a",
+      "tool_name": "git.list_commits",
+      "args_hash": "fd3e3ac29e88f6cacd16f0c5be9d9717cf2c7d2cc1e1672a5c6521f330d47f1b",
+      "uri": "bundle:///blobs/snapshots/sha256/92/921d14c6e88fa344e5a7e34c6eda9c9f5defd62ce20410aa133f1d9d304f1b2a.json"
+    },
+    {
+      "snapshot_id": "20768da7a2034a4c120b249c0c6a7c97d7045368711c42a2e28e9526c84d4a13",
+      "tool_name": "git.list_commits",
+      "args_hash": "86cb2854c7376334ec754abc50de726763e07924a112cc30e53af8956d16200c",
+      "uri": "bundle:///blobs/snapshots/sha256/20/20768da7a2034a4c120b249c0c6a7c97d7045368711c42a2e28e9526c84d4a13.json"
+    },
+    {
+      "snapshot_id": "9cb5643e2feaa190f42482081934b2d58c4a838ce56d358e43d8f1d129340a86",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "178cd0c838450c4dc18e2a0e797bf483820d4d81c6c9659c237040a4f919a3a3",
+      "uri": "bundle:///blobs/snapshots/sha256/9c/9cb5643e2feaa190f42482081934b2d58c4a838ce56d358e43d8f1d129340a86.json"
+    },
+    {
+      "snapshot_id": "d663e342f78886324f5f2ffb8101cfe97d4a7daacb41232e2aa38ecc056ea177",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "0549b41fbff9fc8816dfbc10930f1d4ad7e17c74d18402e1d2d0dca7fcc747c1",
+      "uri": "bundle:///blobs/snapshots/sha256/d6/d663e342f78886324f5f2ffb8101cfe97d4a7daacb41232e2aa38ecc056ea177.json"
+    },
+    {
+      "snapshot_id": "4db962a0f022971169c12eae2b8a738c1fb5fa488a041125de30747460d566a4",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "e4d599405af7e5431244c9510b417897c8a51a3321fbd90fd8eb46059502b58f",
+      "uri": "bundle:///blobs/snapshots/sha256/4d/4db962a0f022971169c12eae2b8a738c1fb5fa488a041125de30747460d566a4.json"
+    }
+  ]
+}

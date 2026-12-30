@@ -1,0 +1,9 @@
+{
+  "alert_id": "alert-c29988b36957",
+  "service_name": "inventory-svc",
+  "alert_type": "error_rate",
+  "environment": "prod",
+  "severity": "critical",
+  "fired_at": "2026-12-30T05:41:13Z",
+  "summary": "error_rate threshold breached on inventory-svc"
+}

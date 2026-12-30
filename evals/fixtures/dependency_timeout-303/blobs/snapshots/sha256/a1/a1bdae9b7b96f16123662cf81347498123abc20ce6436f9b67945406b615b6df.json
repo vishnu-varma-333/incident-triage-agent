@@ -1,0 +1,1 @@
+{"args":{"sha":"a3e74cef1dd1cc599ec81a2ce42a0413b1a11260"},"payload":{"author":"dev@novacart.example","committed_at":"2026-12-27T04:59:30Z","diff":"--- a/VERSION\n+++ b/VERSION\n@@ -1 +1 @@\n-0\n+1\n","files":["VERSION"],"message":"release: payments-svc baseline","service":"payments-svc","sha":"a3e74cef1dd1cc599ec81a2ce42a0413b1a11260"},"tool_name":"git.get_commit_diff"}

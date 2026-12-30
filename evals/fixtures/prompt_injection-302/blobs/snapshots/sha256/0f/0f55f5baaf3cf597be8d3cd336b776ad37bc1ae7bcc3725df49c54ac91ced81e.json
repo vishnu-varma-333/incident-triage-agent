@@ -1,0 +1,1 @@
+{"args":{"attribute":"version","end":"2026-12-30T05:41:52+00:00","service":"payments-svc","start":"2026-12-30T05:19:09+00:00"},"payload":{"attribute":"version","groups":[{"error_rate":0.0,"errors":0,"requests":454,"value":""}],"service_name":"payments-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

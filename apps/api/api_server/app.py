@@ -1,4 +1,4 @@
-"""HTTP surface: signed alert webhook, incident reads and the human approval signals.
+"""HTTP surface: signed alert webhook, incident and evidence reads, human approval signals.
 
 The API never records a decision. It authenticates, checks the request against the ledger for a
 useful error, and signals the workflow, which is the authority."""
@@ -9,7 +9,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from botocore.exceptions import BotoCoreError, ClientError
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import Field, ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -35,6 +36,7 @@ from triage_domain import (
     IncidentStatus,
 )
 from triage_domain.base import DomainModel
+from triage_snapshots import BlobNotFoundError, SnapshotIntegrityError, SnapshotStore, sha256_hex
 
 from api_server import security
 from api_server.gateway import TemporalGateway, TemporalUnavailableError, WorkflowClosedError
@@ -63,6 +65,16 @@ class DecisionSubmitted(DomainModel):
     status: str = "submitted"
 
 
+class SnapshotView(DomainModel):
+    """One recorded tool response. content is the stored bytes, unchanged, so that the reader
+    can hash it again. It is attacker-influenced text."""
+
+    snapshot_id: str
+    tool_name: str
+    sha256: str
+    content: str
+
+
 def _unavailable() -> HTTPException:
     return HTTPException(503, "workflow engine unavailable; retry", headers={"Retry-After": "5"})
 
@@ -86,6 +98,7 @@ def create_app(
     repository: IncidentRepository,
     temporal_gateway: TemporalGateway,
     *,
+    snapshots: SnapshotStore | None = None,
     clock: Callable[[], float] = time.time,
 ) -> FastAPI:
     app = FastAPI(title="Incident triage API")
@@ -186,6 +199,36 @@ def create_app(
     @app.get("/incidents/{incident_id}")
     async def get_incident(incident_id: str, _: Approver) -> IncidentDetail:
         return await detail_of(incident_id)
+
+    @app.get("/incidents/{incident_id}/snapshots/{snapshot_id}")
+    async def get_snapshot(
+        incident_id: str, snapshot_id: str, _: Approver, response: Response
+    ) -> SnapshotView:
+        investigation = (await detail_of(incident_id)).investigation
+        manifest = investigation.result.manifest if investigation else ()
+        # Only an ID listed on this incident reaches the store: the path never becomes a key.
+        ref = next((r for r in manifest if r.snapshot_id == snapshot_id), None)
+        if ref is None:
+            raise HTTPException(404, "snapshot is not part of this incident")
+        if snapshots is None:
+            raise HTTPException(503, "snapshot store is not configured")
+        try:
+            body = await run_in_threadpool(snapshots.read_bytes, ref.snapshot_id)
+        except BlobNotFoundError:
+            raise HTTPException(404, "snapshot is missing from the store") from None
+        except SnapshotIntegrityError:
+            logger.error("snapshot %s does not match its address", ref.snapshot_id)
+            raise HTTPException(500, "stored snapshot does not match its SHA-256") from None
+        except (BotoCoreError, ClientError, OSError):
+            logger.warning("snapshot store failed", exc_info=True)
+            raise HTTPException(503, "snapshot store unavailable; retry") from None
+        response.headers["Cache-Control"] = "no-store"
+        return SnapshotView(
+            snapshot_id=ref.snapshot_id,
+            tool_name=ref.tool_name,
+            sha256=sha256_hex(body),
+            content=body.decode("utf-8", errors="replace"),
+        )
 
     async def submit(
         incident_id: str, request: DecisionRequest, approver_id: str, signal: str

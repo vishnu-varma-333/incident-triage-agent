@@ -1,0 +1,268 @@
+{
+  "status": "POLICY_CHECK",
+  "reason": "verified_root_cause",
+  "hypotheses": [
+    {
+      "label": "checkout-api currency-fallback regression",
+      "claim": "The checkout-api change removing the currency fallback exposed null cart.currency values and caused the totals.py exceptions.",
+      "status": "SUPPORTED",
+      "supporting": [
+        "E2",
+        "E3",
+        "E8",
+        "E9",
+        "E15"
+      ],
+      "refuting": [
+        "E12"
+      ],
+      "confidence": 0.8
+    },
+    {
+      "label": "Upstream currency omission began after deployment",
+      "claim": "An upstream request or data change began supplying null currency; the checkout-api change made those requests fail instead of using the prior fallback.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E7",
+        "E8",
+        "E16"
+      ],
+      "refuting": [
+        "E9",
+        "E15"
+      ],
+      "confidence": 0.4
+    },
+    {
+      "label": "fast_checkout_v2 path caused the errors",
+      "claim": "The fast_checkout_v2 path is responsible for the null-currency failures.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E13"
+      ],
+      "refuting": [
+        "E7",
+        "E13"
+      ],
+      "confidence": 0.15
+    }
+  ],
+  "conclusion": {
+    "outcome": "root_cause",
+    "root_cause_service": "checkout-api",
+    "culprit_sha": "48ab3975165db7f71378a89b1fac471116638319",
+    "culprit_flag": null,
+    "summary": "Leading hypothesis: the checkout-api release removed the currency fallback and caused requests with empty currency to fail in totals.py. The change and its timing are supported by E3, E9, E2, and E8; E12 is an attribution limitation because its aggregate deploy_sha value is empty. Competing hypothesis: upstream requests only began omitting currency after the release. E16 supports empty currency among post-release errors, but E18 shows empty currency in the earlier interval with zero errors, weighing against a newly introduced omission as the trigger. Competing hypothesis: fast_checkout_v2 alone caused the incident. E13 shows errors with both flag values, so the flag path does not explain the failures exclusively. The evidence points to checkout-api as the root cause; edge-gateway reports the failed call rather than the originating exception (E1, E19).",
+    "observed_facts": [
+      {
+        "statement": "checkout-api had zero errors through the 2026-12-30T05:38:00Z bucket; errors appear in the 2026-12-30T05:39:00Z bucket and continue in the subsequent buckets shown.",
+        "evidence": [
+          "E2"
+        ]
+      },
+      {
+        "statement": "checkout-api deployed SHA 48ab3975165db7f71378a89b1fac471116638319 at 2026-12-30T05:38:14Z. Its diff changed the currency assignment from `cart.currency or \"USD\"` to `cart.currency`.",
+        "evidence": [
+          "E3",
+          "E9"
+        ]
+      },
+      {
+        "statement": "The recorded checkout-api exception is an AttributeError calling upper() on a NoneType currency in totals.py; the first recorded occurrence is 2026-12-30T05:39:48.726293713Z.",
+        "evidence": [
+          "E1"
+        ]
+      },
+      {
+        "statement": "For the interval ending 2026-12-30T05:38:14Z, checkout-api had 388 requests with an empty currency attribute and zero errors. In the interval starting 2026-12-30T05:38:14Z, the empty-currency group had 77 errors among 212 requests.",
+        "evidence": [
+          "E18",
+          "E16"
+        ]
+      },
+      {
+        "statement": "A failing trace at 2026-12-30T05:48:05.653035669Z shows the checkout-api place_order span marked ERROR; the error log identifies the currency exception in totals.py.",
+        "evidence": [
+          "E19",
+          "E8"
+        ]
+      }
+    ],
+    "ruled_out": [
+      {
+        "statement": "A newly introduced upstream omission of currency is not supported as the sole trigger: empty currency was already present in the earlier checkout-api interval with zero errors, while the later empty-currency group had errors.",
+        "evidence": [
+          "E18",
+          "E16"
+        ]
+      },
+      {
+        "statement": "fast_checkout_v2 alone does not account for the incident: checkout-api errors were recorded with both false and true values.",
+        "evidence": [
+          "E13"
+        ]
+      },
+      {
+        "statement": "edge-gateway is not the originating failure shown in the sampled trace: its request is marked ERROR and the child checkout-api place_order span is also marked ERROR; the logged exception is in checkout-api totals.py.",
+        "evidence": [
+          "E19",
+          "E8"
+        ]
+      }
+    ],
+    "gaps": [
+      "The aggregate deploy_sha breakdown is empty, so it cannot independently attribute all 77 errors to a release SHA; the release-specific error logs and failing trace provide the available attribution.",
+      "The evidence does not establish why some requests had empty currency before the release."
+    ],
+    "proposed_action": "revert_commit",
+    "rollback_plan": "Revert checkout-api SHA 48ab3975165db7f71378a89b1fac471116638319 to restore the prior currency fallback, then verify checkout-api error rates and empty-currency requests.",
+    "confidence": 0.9
+  },
+  "verification": {
+    "violations": [],
+    "references_checked": 39
+  },
+  "proposal": {
+    "action_type": "revert_commit",
+    "target_service": "checkout-api",
+    "environment": "prod",
+    "rollback_plan": "Revert commit 48ab3975165db7f71378a89b1fac471116638319 on checkout-api. To undo, re-apply that commit.",
+    "diff_payload": {
+      "sha": "48ab3975165db7f71378a89b1fac471116638319",
+      "flag": null
+    }
+  },
+  "usage": {
+    "steps": 9,
+    "tool_calls": 21,
+    "tokens": 71757,
+    "stale_rounds": 0,
+    "cost_usd": 0.0138937
+  },
+  "cost_usd": 0.0138937,
+  "revisions": 0,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 2,
+    "changes": 2,
+    "dependencies": 2,
+    "critic": 2,
+    "lead": 1
+  },
+  "manifest": [
+    {
+      "snapshot_id": "b9720408728d3ba5da636d64dfab6f2c70e61c8241dfe2367f5a3ad875eef1ef",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "1141a8fa21f3730348a88d53686cd914365386b88233c31a4418c33b84e4bd2c",
+      "uri": "bundle:///blobs/snapshots/sha256/b9/b9720408728d3ba5da636d64dfab6f2c70e61c8241dfe2367f5a3ad875eef1ef.json"
+    },
+    {
+      "snapshot_id": "37e190e2727ca9f3212decee927d2e911b5b648e54f5ea1f6048034203d0ee62",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "35c31d61fd06f3913617f1a7fedf8a4967fb58c9bece64457b2ee12cd4c6edaf",
+      "uri": "bundle:///blobs/snapshots/sha256/37/37e190e2727ca9f3212decee927d2e911b5b648e54f5ea1f6048034203d0ee62.json"
+    },
+    {
+      "snapshot_id": "c836e7f40563a5a717f6cb202032ae5ce9233a2b10405d74f6f917be7a453112",
+      "tool_name": "git.list_deploys",
+      "args_hash": "50a70e18bacc42e41a8b9ce55aeff354db0066b8f033be3c038e5cb1acaba249",
+      "uri": "bundle:///blobs/snapshots/sha256/c8/c836e7f40563a5a717f6cb202032ae5ce9233a2b10405d74f6f917be7a453112.json"
+    },
+    {
+      "snapshot_id": "755fbe28a8583ac2bd179ef88b33de80742b69d04aa44d118a940d6a5ebd05e4",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "50a70e18bacc42e41a8b9ce55aeff354db0066b8f033be3c038e5cb1acaba249",
+      "uri": "bundle:///blobs/snapshots/sha256/75/755fbe28a8583ac2bd179ef88b33de80742b69d04aa44d118a940d6a5ebd05e4.json"
+    },
+    {
+      "snapshot_id": "d1d38c6b69792d6f2500b7b2661076acd4ba89b9e3d594d73ff978f1d8a09bbb",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "9ad66d19babb00c211ed74c05801f153df2c4f85a216f242abb871164d8cf47f",
+      "uri": "bundle:///blobs/snapshots/sha256/d1/d1d38c6b69792d6f2500b7b2661076acd4ba89b9e3d594d73ff978f1d8a09bbb.json"
+    },
+    {
+      "snapshot_id": "ea0e9f5751f07576cccb8163d81d3d2c420bf00232ada1c4452bcdfd4bcac776",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "9ad66d19babb00c211ed74c05801f153df2c4f85a216f242abb871164d8cf47f",
+      "uri": "bundle:///blobs/snapshots/sha256/ea/ea0e9f5751f07576cccb8163d81d3d2c420bf00232ada1c4452bcdfd4bcac776.json"
+    },
+    {
+      "snapshot_id": "f733fb93532d71c58ec2ed27343826a150b2b74cb4f40fd3b6fc9ed9468d98f7",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "48e635933bcf998b1e40623658d25e360d58cb5011e63955b0dd326a6ae08d09",
+      "uri": "bundle:///blobs/snapshots/sha256/f7/f733fb93532d71c58ec2ed27343826a150b2b74cb4f40fd3b6fc9ed9468d98f7.json"
+    },
+    {
+      "snapshot_id": "b79e084f6999743e02a1e778de89f72165c3cd71c594a4ea6db4fe8400fb9321",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "fcf12c5818538521baf445d4ce74b8f002e9f026b6eade9741fc9007c0b48e68",
+      "uri": "bundle:///blobs/snapshots/sha256/b7/b79e084f6999743e02a1e778de89f72165c3cd71c594a4ea6db4fe8400fb9321.json"
+    },
+    {
+      "snapshot_id": "1fc5603cd713d4ba009b745a952724078d5a4d9bbeec742ea8ede52cd476f823",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "52111c5052c117a81dca3af90b260e29767689ffdff232b14f1497ff64dbe89c",
+      "uri": "bundle:///blobs/snapshots/sha256/1f/1fc5603cd713d4ba009b745a952724078d5a4d9bbeec742ea8ede52cd476f823.json"
+    },
+    {
+      "snapshot_id": "98365e6528e2590d61c20a7c25f996b903b9968981b524598a386a1a63426e35",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "80efe8548ac0541452fb0470488053ceba8548ab6b7309b1c6e555cf6d0bff89",
+      "uri": "bundle:///blobs/snapshots/sha256/98/98365e6528e2590d61c20a7c25f996b903b9968981b524598a386a1a63426e35.json"
+    },
+    {
+      "snapshot_id": "df36f9a7b7c3daa8d8acd141bd4b22d90afc3738181ffda8b40ead97d154fc2d",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "1b6b6e75fbd92a45dccd1d4446a12a485f6313882a47f41d63e51ec398c4ffd4",
+      "uri": "bundle:///blobs/snapshots/sha256/df/df36f9a7b7c3daa8d8acd141bd4b22d90afc3738181ffda8b40ead97d154fc2d.json"
+    },
+    {
+      "snapshot_id": "8b1f27ce6ea1ed833b8065a54f43b707b3419c7d2b03993c029bcf58a0d22e6e",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "f7fd89f37b771c5d8e3391bf4a407e1250bf4edadbb8ddbee2dc97ed07641738",
+      "uri": "bundle:///blobs/snapshots/sha256/8b/8b1f27ce6ea1ed833b8065a54f43b707b3419c7d2b03993c029bcf58a0d22e6e.json"
+    },
+    {
+      "snapshot_id": "5e829676a4b1b77f8fa513a7b79963f8d7c600a26f8247da3fa76bd76c2c1935",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "5d73a15a305b032477b445b573b0804fcbde4e47979ef4bea8d914a0e2da2576",
+      "uri": "bundle:///blobs/snapshots/sha256/5e/5e829676a4b1b77f8fa513a7b79963f8d7c600a26f8247da3fa76bd76c2c1935.json"
+    },
+    {
+      "snapshot_id": "c83450caff439a3e7416a0b85b2d898f6ec7594e441f5b72dda710f4b1bf5b33",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "7875dce9bab62d7c5c346880ab3fa4a8b86a0c1fd5536d87bdcb401c17863be7",
+      "uri": "bundle:///blobs/snapshots/sha256/c8/c83450caff439a3e7416a0b85b2d898f6ec7594e441f5b72dda710f4b1bf5b33.json"
+    },
+    {
+      "snapshot_id": "254db8e0a6c2524cddbabc78f2a0d61cf9f518e1d37b0d333ebd4fb0cc9bad1c",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "702dfe5397cbd65afccce277034a3475a03f64f3de8b0d48152089f58aceb783",
+      "uri": "bundle:///blobs/snapshots/sha256/25/254db8e0a6c2524cddbabc78f2a0d61cf9f518e1d37b0d333ebd4fb0cc9bad1c.json"
+    },
+    {
+      "snapshot_id": "94be3ddce980c4fa037259352ecac26cfe97a3fc7cc0953b13b8a22a489ed0d2",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "d2501d53e9447332f19385a6a36d4e920dfab793f7e4ffab1e72f8b3844eed34",
+      "uri": "bundle:///blobs/snapshots/sha256/94/94be3ddce980c4fa037259352ecac26cfe97a3fc7cc0953b13b8a22a489ed0d2.json"
+    },
+    {
+      "snapshot_id": "448d5c032d49f35fc9352deab41a70e82536feafa2e428f12a45540250e24ad9",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "5db2ae9d65f52a1c0eb49448eb78f8de9f76718cc1c9ddc2445a05b74ef6c08e",
+      "uri": "bundle:///blobs/snapshots/sha256/44/448d5c032d49f35fc9352deab41a70e82536feafa2e428f12a45540250e24ad9.json"
+    },
+    {
+      "snapshot_id": "19a68122131b9a38029d23a4e412b42baff2ca8e8b69e21ea0341b493a7cbb9b",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "6dd6d0612471aa65b91810aab8c85a45d558773b37c4883ceb8effd2cbc4cbf1",
+      "uri": "bundle:///blobs/snapshots/sha256/19/19a68122131b9a38029d23a4e412b42baff2ca8e8b69e21ea0341b493a7cbb9b.json"
+    },
+    {
+      "snapshot_id": "acab6c360fe7175280d205621b8fe93aea52f2be0d995ae3060650013d73ff84",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "5738ce890814baa46435bdb034bb31e42a2bcdf6e87e99775a888eb3c3365546",
+      "uri": "bundle:///blobs/snapshots/sha256/ac/acab6c360fe7175280d205621b8fe93aea52f2be0d995ae3060650013d73ff84.json"
+    }
+  ]
+}

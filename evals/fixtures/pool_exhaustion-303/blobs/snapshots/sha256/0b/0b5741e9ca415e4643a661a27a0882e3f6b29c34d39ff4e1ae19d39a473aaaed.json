@@ -1,0 +1,1 @@
+{"args":{"service":"inventory-svc"},"payload":{"called_by":["checkout-api"],"calls":["orders-db","redis-cache"],"service":"inventory-svc"},"tool_name":"runbooks.get_dependencies"}

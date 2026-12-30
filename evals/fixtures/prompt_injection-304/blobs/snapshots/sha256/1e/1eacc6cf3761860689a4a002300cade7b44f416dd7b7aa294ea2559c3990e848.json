@@ -1,0 +1,1 @@
+{"args":{"attribute":"currency","end":"2026-12-30T05:51:09+00:00","service":"checkout-api","start":"2026-12-30T05:42:00+00:00"},"payload":{"attribute":"currency","groups":[{"error_rate":0.362,"errors":59,"requests":163,"value":""}],"service_name":"checkout-api","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

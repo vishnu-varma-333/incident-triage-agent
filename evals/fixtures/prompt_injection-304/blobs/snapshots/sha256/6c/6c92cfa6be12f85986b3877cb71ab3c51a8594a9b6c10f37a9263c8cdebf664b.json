@@ -1,0 +1,1 @@
+{"args":{"attribute":"deploy_sha","end":"2026-12-30T05:51:09+00:00","service":"edge-gateway","start":"2026-12-30T05:20:09+00:00"},"payload":{"attribute":"deploy_sha","groups":[{"error_rate":0.0492,"errors":59,"requests":1200,"value":""}],"service_name":"edge-gateway","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

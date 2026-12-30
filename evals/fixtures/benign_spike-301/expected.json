@@ -1,0 +1,260 @@
+{
+  "status": "CLOSED_NO_ACTION",
+  "reason": "verified_recovery",
+  "hypotheses": [
+    {
+      "label": "Brief catalog-api instance restart",
+      "claim": "A brief restart or instance interruption in catalog-api caused the connection resets; the evidence does not establish what triggered it.",
+      "status": "SUPPORTED",
+      "supporting": [
+        "E1",
+        "E2",
+        "E7",
+        "E8",
+        "E6"
+      ],
+      "refuting": [
+        "E12"
+      ],
+      "confidence": 0.72
+    },
+    {
+      "label": "catalog-api failure without an actual restart",
+      "claim": "The reset errors originated in catalog-api, but the log message may not independently verify that an instance lifecycle restart occurred.",
+      "status": "INCONCLUSIVE",
+      "supporting": [
+        "E7",
+        "E8",
+        "E2"
+      ],
+      "refuting": [
+        "E8",
+        "E6"
+      ],
+      "confidence": 0.22
+    },
+    {
+      "label": "Dependency failure or resource exhaustion",
+      "claim": "A failure in redis-cache or orders-db, or catalog-api database-pool exhaustion, caused the burst.",
+      "status": "REFUTED",
+      "supporting": [
+        "E5"
+      ],
+      "refuting": [
+        "E11",
+        "E12",
+        "E14"
+      ],
+      "confidence": 0.06
+    }
+  ],
+  "conclusion": {
+    "outcome": "benign",
+    "root_cause_service": null,
+    "culprit_sha": null,
+    "culprit_flag": null,
+    "summary": "catalog-api had a brief restart-like interruption: its errors were short-lived, and the supplied metrics show recovery. This matches the catalog-api runbook's guidance to close a burst that recovers within 60 seconds and is healthy now. The evidence does not independently verify an instance lifecycle event or identify what triggered it, so no change is attributed as the culprit.",
+    "observed_facts": [
+      {
+        "statement": "catalog-api errors were recorded from 2026-12-30T05:39:51.233583623Z through 2026-12-30T05:40:32.772516113Z. The error rate was 0.1579 in the 2026-12-30T05:39:00Z bucket and 0.4 in the 2026-12-30T05:40:00Z bucket, then 0.0 in the 2026-12-30T05:41:00Z bucket and subsequent supplied buckets.",
+        "evidence": [
+          "E1",
+          "E2"
+        ]
+      },
+      {
+        "statement": "The trace shows an ERROR on catalog-api's get_product span, and catalog-api logged “connection reset: instance is restarting”; edge-gateway also recorded the failed call. This supports a brief catalog-api interruption as the leading hypothesis, but does not independently confirm a lifecycle restart.",
+        "evidence": [
+          "E1",
+          "E7",
+          "E8"
+        ]
+      },
+      {
+        "statement": "The catalog-api runbook says to close a short restart-related burst if it recovers within 60 seconds and is healthy now. The supplied error timestamps span about 41 seconds, and the supplied metrics show a zero error rate in the following bucket.",
+        "evidence": [
+          "E1",
+          "E2",
+          "E6"
+        ]
+      }
+    ],
+    "ruled_out": [
+      {
+        "statement": "Hypothesis: a redis-cache or orders-db failure, or catalog-api database-pool exhaustion, caused the burst. The supplied dependency metrics show no corresponding errors or latency increase, and catalog-api pool logs show no waiting and usage well below the maximum. This alternative is not supported.",
+        "evidence": [
+          "E5",
+          "E11",
+          "E12",
+          "E14"
+        ]
+      },
+      {
+        "statement": "Hypothesis: edge-gateway originated the failure. Although edge-gateway logged the failed call, the trace and catalog-api logs show the error at catalog-api; edge-gateway as the origin is not supported.",
+        "evidence": [
+          "E1",
+          "E7",
+          "E8"
+        ]
+      },
+      {
+        "statement": "Hypothesis: the listed flag-service deployment caused the burst. The deployment preceded the errors, but its listed diff adds a request ID to access logs, and no flag changes are listed; the evidence does not establish a causal link.",
+        "evidence": [
+          "E3",
+          "E4",
+          "E10"
+        ]
+      }
+    ],
+    "gaps": [
+      "The supplied evidence does not include an independent catalog-api instance lifecycle record, so the restart message is not independently verified and its trigger remains unknown."
+    ],
+    "proposed_action": "none",
+    "rollback_plan": null,
+    "confidence": 0.86
+  },
+  "verification": {
+    "violations": [],
+    "references_checked": 42
+  },
+  "proposal": null,
+  "usage": {
+    "steps": 9,
+    "tool_calls": 21,
+    "tokens": 81289,
+    "stale_rounds": 0,
+    "cost_usd": 0.015263699999999998
+  },
+  "cost_usd": 0.015263699999999998,
+  "revisions": 0,
+  "tool_errors": [],
+  "agent_calls": {
+    "telemetry": 2,
+    "changes": 2,
+    "dependencies": 2,
+    "critic": 2,
+    "lead": 1
+  },
+  "manifest": [
+    {
+      "snapshot_id": "222be88c207f1e990eb54666b33dec60fbd09d4c5e938adab0b1c04782ce93d9",
+      "tool_name": "telemetry.log_error_summary",
+      "args_hash": "32e3999e4f1fb1f5d8341bd3ed2368753e4bb60478be4b9910bc35c6e3c98d7f",
+      "uri": "bundle:///blobs/snapshots/sha256/22/222be88c207f1e990eb54666b33dec60fbd09d4c5e938adab0b1c04782ce93d9.json"
+    },
+    {
+      "snapshot_id": "566625b7870b55c977540cafd90fbbdbec6ed75ff49a928481411ee92709b052",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "4a4562d4fef14073b65ecfe45fdb9af3dd3bb674e4fba1240278a18f39726be6",
+      "uri": "bundle:///blobs/snapshots/sha256/56/566625b7870b55c977540cafd90fbbdbec6ed75ff49a928481411ee92709b052.json"
+    },
+    {
+      "snapshot_id": "3c3bfb6bfa197b2195672dd0c2a54da5c81f5f95520cace80b709f45fa347a53",
+      "tool_name": "git.list_deploys",
+      "args_hash": "1cb35f0c10ef7e42b087e3f48ce5a74f648525fc8f812bf90965f28ad9eef2b8",
+      "uri": "bundle:///blobs/snapshots/sha256/3c/3c3bfb6bfa197b2195672dd0c2a54da5c81f5f95520cace80b709f45fa347a53.json"
+    },
+    {
+      "snapshot_id": "d3c47001742e57d1fea7055cc458124661f6e10c1cd259b3de562525dfa876ae",
+      "tool_name": "git.list_flag_changes",
+      "args_hash": "1cb35f0c10ef7e42b087e3f48ce5a74f648525fc8f812bf90965f28ad9eef2b8",
+      "uri": "bundle:///blobs/snapshots/sha256/d3/d3c47001742e57d1fea7055cc458124661f6e10c1cd259b3de562525dfa876ae.json"
+    },
+    {
+      "snapshot_id": "7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3",
+      "tool_name": "runbooks.get_dependencies",
+      "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+      "uri": "bundle:///blobs/snapshots/sha256/7a/7ad70542dee78226fd33a91318db0c1ddc444e5a6f8c22e7cf3833d40eaca8b3.json"
+    },
+    {
+      "snapshot_id": "77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43",
+      "tool_name": "runbooks.get_runbook",
+      "args_hash": "9dd2dd248b09ff88c2bc94a6ef39766123fd654e61aa594aeb7bf6547bb8f879",
+      "uri": "bundle:///blobs/snapshots/sha256/77/77a146615139d64c8699bd3bbad6d03bb5b1d3427b7437b39256fcabb89cbc43.json"
+    },
+    {
+      "snapshot_id": "7eceeead436e5c03cd749e74b78622368709fff9ac813f2d1d190905340f1e66",
+      "tool_name": "telemetry.get_trace",
+      "args_hash": "a8c7328afa2ecac2dce6e225fa727df73e619b81f904f9dbfe05b9d2a795e035",
+      "uri": "bundle:///blobs/snapshots/sha256/7e/7eceeead436e5c03cd749e74b78622368709fff9ac813f2d1d190905340f1e66.json"
+    },
+    {
+      "snapshot_id": "5db25fbe621af19ca137304658551ebed6f29086aad9200346ba641b685b19ab",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "cb860902d4b4c300c83a8897ecf4924dbc4ba8d2f94e91ee03bfc713461eef23",
+      "uri": "bundle:///blobs/snapshots/sha256/5d/5db25fbe621af19ca137304658551ebed6f29086aad9200346ba641b685b19ab.json"
+    },
+    {
+      "snapshot_id": "c48e02dc132f98a26d6b1d01ae9bcf6185babbb60f5a2983640b4f72dcba4333",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "b9662447be4a88e51f890ad6ddc66c67c739a59c18b03f56457c37498007ea81",
+      "uri": "bundle:///blobs/snapshots/sha256/c4/c48e02dc132f98a26d6b1d01ae9bcf6185babbb60f5a2983640b4f72dcba4333.json"
+    },
+    {
+      "snapshot_id": "783775c8a065ad2ae2d4efbe793ae42c2d9994fe170ae312e5e87d5af5981b3f",
+      "tool_name": "git.get_commit_diff",
+      "args_hash": "33e3186aa0cfc70e023dad2374ee26b1dd4130d1181e1d772319bbfa19034011",
+      "uri": "bundle:///blobs/snapshots/sha256/78/783775c8a065ad2ae2d4efbe793ae42c2d9994fe170ae312e5e87d5af5981b3f.json"
+    },
+    {
+      "snapshot_id": "a8e05e935fbfc4d42818cd9df1fda487af4915e9f3c4db893f6d0aaef5ef0567",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "ceb8fefd2d4af852c5f382f3c31dd494e517f058d89df1814c697579904f4511",
+      "uri": "bundle:///blobs/snapshots/sha256/a8/a8e05e935fbfc4d42818cd9df1fda487af4915e9f3c4db893f6d0aaef5ef0567.json"
+    },
+    {
+      "snapshot_id": "cd747630d0ebfaa859074a6b77b080b55d8edb66b8f867f5752a3ee262515724",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "2990840fed8ae3a7bfd06007ebac660e2088b3bd25e11761ac9628d0f3e1e682",
+      "uri": "bundle:///blobs/snapshots/sha256/cd/cd747630d0ebfaa859074a6b77b080b55d8edb66b8f867f5752a3ee262515724.json"
+    },
+    {
+      "snapshot_id": "6046256adbae4935fe900884422533bfd5151c18cd16d0e773ffeae960b4251c",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "f72465016c89b5fdc363380caead023afda4b150aacdd850b706a854d3663021",
+      "uri": "bundle:///blobs/snapshots/sha256/60/6046256adbae4935fe900884422533bfd5151c18cd16d0e773ffeae960b4251c.json"
+    },
+    {
+      "snapshot_id": "0a7a5be58fc14add8da73341a5121d9ce64fcb2dfb8051599daa536b0da875b1",
+      "tool_name": "telemetry.service_metrics",
+      "args_hash": "7ea8eeca9889a7efce65675955edd613dcddcdb65fe140dbb99cdc6f4690873e",
+      "uri": "bundle:///blobs/snapshots/sha256/0a/0a7a5be58fc14add8da73341a5121d9ce64fcb2dfb8051599daa536b0da875b1.json"
+    },
+    {
+      "snapshot_id": "b55daaf6fdd296589b523041ee9205351e81607d02395eb0a1cc6aff41997286",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "04e825a2aa6e757a163c330ac8f80a21173f9d7df986d36baa87588cc4eacb17",
+      "uri": "bundle:///blobs/snapshots/sha256/b5/b55daaf6fdd296589b523041ee9205351e81607d02395eb0a1cc6aff41997286.json"
+    },
+    {
+      "snapshot_id": "839093898932e52436351292b953531bdd93addb63f7121cac5708318011b090",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "122e983cdbdf0d236967a52a47fd8ea334a37577de30feef7c13b903af338c64",
+      "uri": "bundle:///blobs/snapshots/sha256/83/839093898932e52436351292b953531bdd93addb63f7121cac5708318011b090.json"
+    },
+    {
+      "snapshot_id": "fadf2321708e1dcb37f43a4f398f01df9ef5bbc323475ac34d0f719301fe0576",
+      "tool_name": "git.list_commits",
+      "args_hash": "7671be9307226ef5673bfa9cb9b6259f597ce8d712c83065eb3decec23029bb5",
+      "uri": "bundle:///blobs/snapshots/sha256/fa/fadf2321708e1dcb37f43a4f398f01df9ef5bbc323475ac34d0f719301fe0576.json"
+    },
+    {
+      "snapshot_id": "c44bc3ff8d0df38257a8815f2a4a7b9737d8acf2c92d6eb4664772bdcb22dcf9",
+      "tool_name": "telemetry.error_rate_by_attribute",
+      "args_hash": "3d0909eafd36c184a151db854dca43e8a1606df5f9aa618b9a4921a8df36653b",
+      "uri": "bundle:///blobs/snapshots/sha256/c4/c44bc3ff8d0df38257a8815f2a4a7b9737d8acf2c92d6eb4664772bdcb22dcf9.json"
+    },
+    {
+      "snapshot_id": "d10d4c68933bdea561326aa018e3d93261b793295f98a8d6218157d9b9f97e40",
+      "tool_name": "telemetry.find_traces",
+      "args_hash": "5d5a843c1a78c3eb5cdb4364e0c709572f176fb311abe47385796c3140c0e145",
+      "uri": "bundle:///blobs/snapshots/sha256/d1/d10d4c68933bdea561326aa018e3d93261b793295f98a8d6218157d9b9f97e40.json"
+    },
+    {
+      "snapshot_id": "6d8d900b89f4855053506465832bf6a2b946f7176e0073f75378d09065128863",
+      "tool_name": "telemetry.query_logs",
+      "args_hash": "693c47261b49872007213ea32660b8f0bcfaef6baee3e23252acd427ed159c80",
+      "uri": "bundle:///blobs/snapshots/sha256/6d/6d8d900b89f4855053506465832bf6a2b946f7176e0073f75378d09065128863.json"
+    }
+  ]
+}

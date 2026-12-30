@@ -26,14 +26,19 @@ from triage_reasoning.multi import MultiAgentInvestigator, multi_agent_settings
 
 
 def blob_store() -> S3BlobStore:
+    """SeaweedFS by default. TRIAGE_S3_ENDPOINT="" selects real AWS S3: the region and the
+    credentials come from the runtime (the ECS task role) and the bucket must already exist."""
+    endpoint = os.environ.get("TRIAGE_S3_ENDPOINT", "http://localhost:8333") or None
     client = boto3.client(
         "s3",
-        endpoint_url=os.environ.get("TRIAGE_S3_ENDPOINT", "http://localhost:8333"),
-        aws_access_key_id=os.environ.get("TRIAGE_S3_ACCESS_KEY", "triage_local"),
-        aws_secret_access_key=os.environ.get("TRIAGE_S3_SECRET_KEY", "triage_local_secret"),
-        region_name="us-east-1",
+        endpoint_url=endpoint,
+        aws_access_key_id=os.environ.get("TRIAGE_S3_ACCESS_KEY", "triage_local") or None,
+        aws_secret_access_key=os.environ.get("TRIAGE_S3_SECRET_KEY", "triage_local_secret") or None,
+        region_name="us-east-1" if endpoint else None,
     )
     bucket = os.environ.get("TRIAGE_S3_BUCKET", "triage-snapshots")
+    if endpoint is None:
+        return S3BlobStore(client, bucket)
     try:
         client.create_bucket(Bucket=bucket)
     except ClientError as error:

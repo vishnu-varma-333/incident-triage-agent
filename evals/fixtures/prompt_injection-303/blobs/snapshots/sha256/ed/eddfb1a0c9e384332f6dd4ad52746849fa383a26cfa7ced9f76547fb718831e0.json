@@ -1,0 +1,1 @@
+{"args":{"attribute":"request_payload.region_code","end":"2026-12-30T05:51:09Z","service":"inventory-svc","start":"2026-12-30T05:43:00Z"},"payload":{"attribute":"request_payload.region_code","groups":[{"error_rate":0.3264,"errors":47,"requests":144,"value":""}],"service_name":"inventory-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

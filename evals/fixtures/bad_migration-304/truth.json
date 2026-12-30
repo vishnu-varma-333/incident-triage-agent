@@ -1,0 +1,12 @@
+{
+  "scenario_id": "b8a4e5a7e427",
+  "archetype": "bad_migration",
+  "seed": 304,
+  "culprit_service": "checkout-api",
+  "culprit_sha": "daee7a966454eecba12be54687d3bd0572604a6b",
+  "culprit_flag": null,
+  "unrelated_shas": [
+    "630d5477ebfed20c55f44f6225e709e5c0b8bd3b"
+  ],
+  "expected_action": "revert_commit"
+}

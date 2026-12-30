@@ -20,7 +20,14 @@ def for_humans(
         update={
             "conclusion": result.conclusion if verified else None,
             "hypotheses": tuple(
-                h for h in result.hypotheses if is_supported(h.claim, book, alert.fired_at)
+                h.model_copy(
+                    update={
+                        "supporting": [a for a in h.supporting if book.by_alias(a)],
+                        "refuting": [a for a in h.refuting if book.by_alias(a)],
+                    }
+                )
+                for h in result.hypotheses
+                if is_supported(f"{h.label}\n{h.claim}", book, alert.fired_at)
             ),
             "tool_errors": (f"{failed} tool calls failed",) if failed else (),
         }

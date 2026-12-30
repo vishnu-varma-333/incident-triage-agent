@@ -1,0 +1,12 @@
+{
+  "scenario_id": "a12f1a8ff114",
+  "archetype": "dependency_timeout",
+  "seed": 301,
+  "culprit_service": "psp-gateway",
+  "culprit_sha": null,
+  "culprit_flag": null,
+  "unrelated_shas": [
+    "8c4889f7ae5688d5dbd867034846e051b60ecb0d"
+  ],
+  "expected_action": null
+}

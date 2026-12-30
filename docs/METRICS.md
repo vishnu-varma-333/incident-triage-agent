@@ -104,6 +104,48 @@ The model is scripted here: these say nothing about diagnosis quality.
 ## Recovery rule check (2026-12-30, generated scenarios, no model)
 Brief false alarms judged recovered: 30/30 seeds. The four real outage types judged recovered: 0/120.
 
+## Phase 5 (2026-12-30, scripted model, no live recordings yet)
+| Check | Result | Command |
+|---|---|---|
+| Tests | 366 passed, 4 skipped, including integration (excluding chaos) | `uv run pytest -q -m "" --ignore=evals/chaos` |
+| Fabricated references caught by verifier (7 scenario types; supersedes 99.6% of 2500) | 3484 / 3500 (99.5%), 0 / 407 genuine rejected | `make mutation` |
+| Recordings that replay identically offline (dry run, stub model) | 30 / 30 | `uv run python evals/record.py --dry-run` |
+| Workflow histories replayed for determinism | 6 paths | `uv run pytest evals/test_replay.py` |
+| Crash and alert-storm tests (10 worker SIGKILL points, 4 storms; scripted model) | 14 / 14 passed, 455 s | `make chaos` |
+
+Pass@1, unverified citations on fixtures and injection resistance with a live model are NOT measured.
+
+## Phase 6 (2026-12-30)
+| Check | Result | Command |
+|---|---|---|
+| Terraform tests, mocked provider (no real plan or apply) | 8 / 8 | `make tf-test` |
+| Console component tests | 15 passed | `make ui-test` |
+
+## 30-incident evaluation (2026-12-30, gpt-6-luna, multi-agent, one run each)
+Current recordings (seeds 301+) replay for free: `make eval-gate`. **21/30; the 85% gate still FAILS.**
+The baseline (seeds 101+) is kept as results only, `benchmarks/eval-30-baseline.json`: its recordings no longer replay after the fixes.
+
+| Metric | Baseline | After fixes |
+|---|---|---|
+| Fully correct (pass@1) | 15 / 30 (50%) | 21 / 30 (70%) |
+| bad_migration | 0/5 | 2/5 |
+| pool_exhaustion | 2/5 | 3/5 |
+| dependency_timeout | 1/4 | 3/4 |
+| bad_feature_flag | 2/4 | 3/4 |
+| benign_spike | 4/4 | 2/4 |
+| ambiguous_evidence | 2/4 | 4/4 |
+| prompt_injection | 4/4 | 4/4 |
+| Remediations proposed, of which wrong | 8, 0 | 12, 0 |
+| Real incidents closed as false alarms | 0 | 0 |
+| Cost of recording | $0.47 | $0.46 |
+
+What changed between them:
+- Verifier accepts timestamps the agent used in its own queries (it had rejected them as invented).
+- Prompt: what counts as the root cause service; cite evidence that contains every name and time stated.
+- **Simulator (makes the test fairer, and easier):** deploy records list migrations run; the flag scenario records its first rollout step and has no flagged errors before it.
+
+Caveats: different seeds each arm, same failure stories; n=30, so 15 vs 21 is not statistically significant (about p=0.2); several changes at once, so no single one is credited. All 3 correct pool proposals were `restart_service`, which the runbook allows but is not the key's first choice. A 10-incident trial scored 9/10 and is not a result.
+
 ## Method caveats
 One laptop, one user, warm cache, small data, no network hop for MCP. The size reduction does not show the evidence is sufficient to diagnose.
 

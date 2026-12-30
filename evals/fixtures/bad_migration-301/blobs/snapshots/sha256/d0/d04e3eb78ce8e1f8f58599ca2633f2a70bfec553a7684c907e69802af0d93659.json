@@ -1,0 +1,1 @@
+{"args":{"attribute":"statement","end":"2026-12-30T05:36:51Z","service":"orders-db","start":"2026-12-30T05:20:00Z"},"payload":{"attribute":"statement","groups":[{"error_rate":0.0,"errors":0,"requests":1268,"value":""}],"service_name":"orders-db","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

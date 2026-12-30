@@ -1,0 +1,1 @@
+{"args":{"attribute":"version","end":"2026-12-30T05:36:53+00:00","service":"checkout-api","start":"2026-12-30T05:05:53+00:00"},"payload":{"attribute":"version","groups":[{"error_rate":0.1067,"errors":64,"requests":600,"value":""}],"service_name":"checkout-api","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

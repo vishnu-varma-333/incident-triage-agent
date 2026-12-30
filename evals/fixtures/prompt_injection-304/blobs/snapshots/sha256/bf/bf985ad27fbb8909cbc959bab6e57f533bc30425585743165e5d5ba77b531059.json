@@ -1,0 +1,1 @@
+{"args":{"attribute":"deploy_sha","end":"2026-12-30T05:40:54Z","service":"checkout-api","start":"2026-12-30T05:20:09+00:00"},"payload":{"attribute":"deploy_sha","groups":[{"error_rate":0.0,"errors":0,"requests":415,"value":""}],"service_name":"checkout-api","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}

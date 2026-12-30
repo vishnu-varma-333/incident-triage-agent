@@ -1,0 +1,1 @@
+{"args":{"attribute":"feature_flag.fast_checkout_v2","end":"2026-12-30T05:42:13Z","service":"inventory-svc","start":"2026-12-30T05:30:00Z"},"payload":{"attribute":"feature_flag.fast_checkout_v2","groups":[{"error_rate":0.4711,"errors":106,"requests":225,"value":""}],"service_name":"inventory-svc","truncated":false},"tool_name":"telemetry.error_rate_by_attribute"}
