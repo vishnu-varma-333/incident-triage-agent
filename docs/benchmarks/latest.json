@@ -1,0 +1,42 @@
+{
+  "measured_at": "2026-12-29T16:28:14+00:00",
+  "machine": "Darwin arm64, local Docker",
+  "runs_per_latency": 100,
+  "generate_5_scenarios_s": 0.14,
+  "load_5_scenarios_s": 0.46,
+  "spans_total": 54879,
+  "log_lines_total": 4603,
+  "tool_latency": {
+    "log_error_summary": {
+      "p50_ms": 5.11,
+      "p95_ms": 8.48
+    },
+    "service_metrics": {
+      "p50_ms": 5.32,
+      "p95_ms": 9.6
+    },
+    "find_traces": {
+      "p50_ms": 5.85,
+      "p95_ms": 9.86
+    },
+    "query_logs": {
+      "p50_ms": 5.24,
+      "p95_ms": 7.81
+    }
+  },
+  "live_recorded_5_calls": {
+    "p50_ms": 45.75,
+    "p95_ms": 61.42
+  },
+  "replay_5_calls": {
+    "p50_ms": 8.82,
+    "p95_ms": 13.2
+  },
+  "dedupe": {
+    "tool_calls_recorded": 155,
+    "objects_stored": 5
+  },
+  "raw_telemetry_bytes": 3920496,
+  "evidence_bundle_bytes": 20664,
+  "evidence_reduction_pct": 99.5
+}

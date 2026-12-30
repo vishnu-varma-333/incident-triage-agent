@@ -1,0 +1,78 @@
+{
+  "measured_at": "2026-12-30T01:10:02.443747+00:00",
+  "model": "openai/gpt-6-luna",
+  "scenarios": 5,
+  "correct": 2,
+  "verified": 5,
+  "needed_revision": 2,
+  "median_seconds": 68.2,
+  "median_tokens": 54047,
+  "total_cost_usd": 0.04214,
+  "runs": [
+    {
+      "archetype": "bad_migration",
+      "seed": 1,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 58.3,
+      "tokens": 29726,
+      "tool_calls": 11,
+      "cost_usd": 0.0058998
+    },
+    {
+      "archetype": "pool_exhaustion",
+      "seed": 1,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "no_safe_automated_action",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 76.8,
+      "tokens": 67842,
+      "tool_calls": 15,
+      "cost_usd": 0.0111126
+    },
+    {
+      "archetype": "dependency_timeout",
+      "seed": 1,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "inconclusive",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 68.2,
+      "tokens": 54596,
+      "tool_calls": 13,
+      "cost_usd": 0.0093716
+    },
+    {
+      "archetype": "bad_feature_flag",
+      "seed": 1,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "inconclusive",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 73.3,
+      "tokens": 54047,
+      "tool_calls": 14,
+      "cost_usd": 0.009627100000000001
+    },
+    {
+      "archetype": "benign_spike",
+      "seed": 1,
+      "correct": true,
+      "status": "CLOSED_NO_ACTION",
+      "reason": "verified_recovery",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 52.0,
+      "tokens": 31130,
+      "tool_calls": 12,
+      "cost_usd": 0.006131
+    }
+  ]
+}

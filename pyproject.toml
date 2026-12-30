@@ -1,0 +1,68 @@
+[project]
+name = "incident-triage-agent"
+version = "0.1.0"
+description = "Autonomous production incident triage and root-cause investigator"
+requires-python = ">=3.12"
+dependencies = [
+  "triage-domain", "triage-snapshots", "triage-world", "triage-tools", "triage-mcp-servers",
+  "triage-reasoning", "triage-control", "triage-worker", "triage-api",
+]
+
+[dependency-groups]
+dev = [
+  "pytest", "pytest-cov", "hypothesis", "mypy", "ruff",
+  "alembic", "psycopg[binary]", "clickhouse-connect", "boto3-stubs[s3]", "langgraph", "openai", "litellm", "mcp", "clickhouse-connect",
+]
+
+[tool.uv.workspace]
+members = ["packages/*", "apps/*"]
+exclude = ["packages/policies"]  # Rego, not a Python package
+
+[tool.uv.sources]
+triage-domain = { workspace = true }
+triage-snapshots = { workspace = true }
+triage-world = { workspace = true }
+triage-tools = { workspace = true }
+triage-reasoning = { workspace = true }
+triage-mcp-servers = { workspace = true }
+triage-control = { workspace = true }
+triage-worker = { workspace = true }
+triage-api = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "DTZ", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S608"]
+# Seeded randomness is the point of the simulator.
+"packages/world/src/**" = ["S311"]
+# A natural-language prompt, not SQL.
+"packages/reasoning/src/triage_reasoning/prompts.py" = ["S608"]
+# Local loopback credentials only.
+"scripts/**" = ["S106", "S311"]
+# Identifiers come from configuration; all values are bound parameters.
+"apps/mcp_servers/telemetry_server/server.py" = ["S608"]
+"tests/**" = ["S101", "S105", "S106", "S608"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["packages", "apps", "scripts", "tests", "infra/postgres/migrations"]
+
+[[tool.mypy.overrides]]
+module = ["clickhouse_connect.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "apps", "tests"]
+pythonpath = ["packages/reasoning/tests"]  # shared test doubles
+addopts = "--import-mode=importlib -m 'not integration' --strict-markers"
+markers = ["integration: needs the docker compose stack"]
+
+[tool.coverage.run]
+omit = ["**/tests/*"]

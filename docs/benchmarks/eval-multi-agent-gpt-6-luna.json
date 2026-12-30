@@ -1,0 +1,1427 @@
+{
+  "measured_at": "2026-12-30T01:43:28.206958+00:00",
+  "model": "openai/gpt-6-luna",
+  "mode": "multi",
+  "scenarios": 15,
+  "failed_to_run": 0,
+  "correct": 9,
+  "verified": 11,
+  "needed_revision": 10,
+  "wrong_proposals": 1,
+  "wrong_closures": 0,
+  "concurrency": 3,
+  "median_seconds": 98.9,
+  "median_tokens": 73234,
+  "total_cost_usd": 0.22873,
+  "runs": [
+    {
+      "archetype": "bad_migration",
+      "seed": 5,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "verification_failed",
+      "verified": false,
+      "revisions": 1,
+      "seconds": 127.6,
+      "tokens": 98583,
+      "tool_calls": 24,
+      "cost_usd": 0.0194647,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": "0899e51b01a4adf876a186d0da9da178c6ce5e62",
+        "culprit_flag": null,
+        "summary": "Leading hypothesis: the checkout-api v1.1.0 change dropped idx_orders_customer_id, making the orders-db customer lookup use a slow Seq Scan and causing checkout-api timeouts; edge-gateway errors are downstream symptoms (E1, E3, E7, E9, E11). Competing hypothesis: an independent orders-db degradation caused the slow query; the database latency supports this possibility, but its timing after the rollout and the index-removal change make it less likely (E3, E8, E9, E11). Competing hypothesis: fast_checkout_v2 caused the failures; errors occur with both flag values at similar rates, which argues against it as the primary cause (E13, E16, E17). I checked for contradictory timing and trace evidence: orders-db lookups were healthy before the rollout, while traces after it show both slow failures and some successful requests; the available trace summaries do not establish the database index state or compare old- and new-SHA requests on the same query path (E18, E21).",
+        "observed_facts": [
+          {
+            "statement": "checkout-api had zero errors through the 2026-12-30T01:26:00Z bucket; errors and high latency first appear in the 2026-12-30T01:27:00Z bucket. The checkout-api v1.1.0 deploy occurred at 2026-12-30T01:26:44Z.",
+            "evidence": [
+              "E2",
+              "E3"
+            ]
+          },
+          {
+            "statement": "The checkout-api change drops idx_orders_customer_id, and slow SELECT statements using a Seq Scan are logged on orders-db beginning at 2026-12-30T01:27:46.018558738Z.",
+            "evidence": [
+              "E9",
+              "E11"
+            ]
+          },
+          {
+            "statement": "A trace on deploy SHA 0899e51b01a4adf876a186d0da9da178c6ce5e62 shows select_orders_by_customer on orders-db taking 4126.453 ms, while the other shown dependency spans are successful; checkout-api and edge-gateway report errors.",
+            "evidence": [
+              "E19"
+            ]
+          },
+          {
+            "statement": "Before the rollout, sampled select_orders_by_customer traces were successful and around 17 ms; after it, sampled checkout-api traces include slow errors and some slow successful requests.",
+            "evidence": [
+              "E18",
+              "E21"
+            ]
+          },
+          {
+            "statement": "Errors are present for both fast_checkout_v2 values, with similar rates in the measured incident window.",
+            "evidence": [
+              "E13",
+              "E17"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "fast_checkout_v2 as the primary cause is not supported: the error rates are similar for true and false, and both groups had zero errors before the incident window.",
+            "evidence": [
+              "E13",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "payments-svc as the primary latency source is inconsistent with the sampled failing trace, where charge_intent and psp-gateway authorize completed successfully in 218.606 ms and 198.086 ms, respectively, while the orders-db lookup took 4126.453 ms.",
+            "evidence": [
+              "E19"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not directly confirm that the migration ran or that idx_orders_customer_id was absent when the slow queries occurred.",
+          "The available post-rollout traces do not compare old- and new-SHA requests on the same query path, so the causal attribution is strong but not directly isolated."
+        ],
+        "proposed_action": "revert_commit",
+        "rollback_plan": "Revert checkout-api commit 0899e51b01a4adf876a186d0da9da178c6ce5e62 and use a forward migration to recreate idx_orders_customer_id, as the checkout-api runbook requires for a dropped index. Verify the index is present and the orders-db lookup latency has returned to baseline.",
+        "confidence": 0.86
+      },
+      "tool_errors": [
+        "runbooks.get_runbook failed: Error executing tool get_runbook: unknown service; expected one of edge-gateway, checkout-api, payments-svc, inventory-svc, catalog-api, flag-service"
+      ],
+      "violations": [
+        {
+          "kind": "unverified_service",
+          "detail": "observed_facts[4]: 'checkout-api' is not in the evidence"
+        }
+      ]
+    },
+    {
+      "archetype": "pool_exhaustion",
+      "seed": 5,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "verification_failed",
+      "verified": false,
+      "revisions": 1,
+      "seconds": 129.7,
+      "tokens": 96430,
+      "tool_calls": 24,
+      "cost_usd": 0.019755400000000003,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "inconclusive",
+        "root_cause_service": null,
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The directly observed failure is database-connection acquisition timeouts in inventory-svc, followed by errors in checkout-api and edge-gateway. Pool occupancy rose to 20/20 while waiters accumulated, but the evidence does not establish why connections accumulated. Competing hypotheses: (1) inventory-svc pool saturation \u2014 supported by E1, E8, E12, E15; the first timeout logged waiting=0, so exact occupancy at that moment is not confirmed (E8). (2) orders-db impairment holding connections \u2014 possible from the dependency path and pool exhaustion (E5, E12), but orders-db metrics remained healthy (E20). (3) the checkout-api deployment or feature flag caused the incident \u2014 temporally plausible from the deployment record (E3), but an inventory-svc error preceded that deployment (E8), and both flag values had high error rates after it (E18). The evidence supports restarting inventory-svc as a mitigation for saturated or leaked pool connections, not as a confirmed permanent fix.",
+        "observed_facts": [
+          {
+            "statement": "inventory-svc logged database connection acquisition timeouts; a trace shows reserve_stock failing before errors propagated through checkout-api and edge-gateway.",
+            "evidence": [
+              "E1",
+              "E7",
+              "E8"
+            ]
+          },
+          {
+            "statement": "Pool statistics rose from in_use=9 at 2026-12-30T01:25:14.000000000Z to in_use=20 and waiting=47 at 2026-12-30T01:34:29.000000000Z.",
+            "evidence": [
+              "E12",
+              "E15"
+            ]
+          },
+          {
+            "statement": "orders-db and redis-cache metrics show no errors and low latency during the incident window.",
+            "evidence": [
+              "E20",
+              "E22"
+            ]
+          },
+          {
+            "statement": "inventory-svc request counts stayed near 19\u201321 per minute before and during the onset, while error rates rose from zero at 2026-12-30T01:24:00Z to 0.2381 at 2026-12-30T01:27:00Z.",
+            "evidence": [
+              "E19"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "orders-db impairment is not supported as the primary cause: its error rate remained 0.0 and its latency stayed low while inventory-svc errors rose.",
+            "evidence": [
+              "E20"
+            ]
+          },
+          {
+            "statement": "The checkout-api deployment cannot have initiated the first observed inventory-svc failure: the timeout was logged at 2026-12-30T01:27:25.944268259Z, before the deployment at 2026-12-30T01:27:44Z.",
+            "evidence": [
+              "E3",
+              "E8"
+            ]
+          },
+          {
+            "statement": "The feature flag does not isolate the failing path after the deployment; both feature_flag.fast_checkout_v2 values show high checkout-api error rates.",
+            "evidence": [
+              "E18"
+            ]
+          }
+        ],
+        "gaps": [
+          "The cause of the rising inventory-svc pool occupancy is unresolved; the evidence does not distinguish leaked or long-held connections from other causes.",
+          "The exact pool occupancy at the first timeout is not established by the sampled statistics.",
+          "No evidence compares inventory-svc behavior across requests using different database or cache paths."
+        ],
+        "proposed_action": "restart_service",
+        "rollback_plan": "Restart inventory-svc instances one at a time and verify pool occupancy and error rates after each. If health worsens, stop further restarts and return traffic to the pre-restart healthy instances; do not change the pool limit or deploy code as part of this mitigation.",
+        "confidence": 0.68
+      },
+      "tool_errors": [],
+      "violations": [
+        {
+          "kind": "unverified_service",
+          "detail": "ruled_out[1]: 'inventory-svc' is not in the evidence"
+        },
+        {
+          "kind": "inconsistent",
+          "detail": "outcome inconclusive cannot blame a change or propose action"
+        }
+      ]
+    },
+    {
+      "archetype": "dependency_timeout",
+      "seed": 5,
+      "correct": true,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "no_safe_automated_action",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 111.3,
+      "tokens": 92153,
+      "tool_calls": 24,
+      "cost_usd": 0.0167789,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "psp-gateway",
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The evidence identifies slow authorization responses from psp-gateway as the proximate cause of the payment-path timeouts surfacing at edge-gateway. Competing hypotheses: (1) psp-gateway authorization latency \u2014 supported by E1, E7, E12, E16, E19; refuted only insofar as E12 and E20 show no psp-gateway errors or log lines, which does not negate its elevated latency. (2) payments-svc retries or timeout behavior as the primary cause \u2014 supported by E1, E7, E8; weakened by the multi-second psp-gateway authorization spans in E7, E16, E19. (3) edge-gateway deployment regression \u2014 supported by deployment timing in E2, E3; weakened by the logging-only diff and pre-incident zero error rates in E9, E17, E18, plus downstream failures in E7. The contradiction check found that psp-gateway latency and caller failures rise in the same period, but available traces do not establish whether retries amplified the latency or what caused it. No safe listed mitigation is established by this evidence.",
+        "observed_facts": [
+          {
+            "statement": "edge-gateway had zero errors through the 2026-12-30T01:25:00Z bucket; its error rate first rose in the 2026-12-30T01:26:00Z bucket and remained elevated through the 2026-12-30T01:34:00Z bucket.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "The error summaries show timeouts along the payments-svc to checkout-api to edge-gateway request path, with the payments-svc errors identifying psp-gateway authorization timeouts.",
+            "evidence": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "psp-gateway latency was substantially higher during the incident: its p50_ms reached 3940.59 in the 2026-12-30T01:27:00Z bucket and remained elevated afterward; its error_rate remained 0.0.",
+            "evidence": [
+              "E12"
+            ]
+          },
+          {
+            "statement": "Trace 419ae0f60b676034f501193a669798d7 shows a 6018.44 ms ERROR in payments-svc and three slow authorize spans from psp-gateway marked OK.",
+            "evidence": [
+              "E16"
+            ]
+          },
+          {
+            "statement": "Trace 3a1ac2c9279c8f58658319ecb892045e shows a 6018.93 ms ERROR in payments-svc and slow authorize spans from psp-gateway marked OK.",
+            "evidence": [
+              "E19"
+            ]
+          },
+          {
+            "statement": "The edge-gateway deploy of 9cc0cbe6ab4b07db6c829e156940490004b12118 occurred at 2026-12-30T01:01:44Z; its diff adds request_id to access logs. The evidence shows zero edge-gateway errors before the incident in the periods reported.",
+            "evidence": [
+              "E3",
+              "E9",
+              "E17",
+              "E18"
+            ]
+          },
+          {
+            "statement": "checkout-api errors occurred for both feature_flag.fast_checkout_v2 values during the incident, while both values had zero errors before the incident.",
+            "evidence": [
+              "E21",
+              "E22"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "The evidence does not support the edge-gateway logging change as the primary cause: the diff is logging-only, errors are observed downstream, and the reported pre-incident edge-gateway periods had zero errors.",
+            "evidence": [
+              "E7",
+              "E9",
+              "E17",
+              "E18"
+            ]
+          },
+          {
+            "statement": "fast_checkout_v2 being enabled is not supported as the sole cause: checkout-api errors are also present when the flag is false, and both flag values had zero errors before the incident.",
+            "evidence": [
+              "E21",
+              "E22"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not establish what caused psp-gateway latency to rise, or whether retries in payments-svc amplified it.",
+          "There is no psp-gateway deploy or configuration evidence here that identifies a specific change to revert.",
+          "No evidence establishes that adjusting a pool limit or restarting a service would safely reduce the latency."
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.7
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "bad_feature_flag",
+      "seed": 5,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 98.9,
+      "tokens": 70784,
+      "tool_calls": 20,
+      "cost_usd": 0.015114000000000002,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": null,
+        "culprit_flag": "fast_checkout_v2",
+        "summary": "Leading hypothesis: changing fast_checkout_v2 to 100% increased exposure to an already error-prone checkout-api path and drove the aggregate rise (support: E4, E12, E13, E16, E17; counterevidence to the rollout being the origin: E1, E2 show errors before the change). The pre/post conditional rates are 33.33% and 37.5% over the broad windows; the narrower pre-change sample was 6/10 versus 39/100 immediately after, so the evidence does not show a sharp post-change increase in the path's conditional rate (E12, E13, E16, E17). Competing hypothesis: the path's error rate was independently worsening before the rollout (support: E2, E16; refuting evidence: E12, E13, E17, though the narrow pre-change sample is small). Competing hypothesis: a dependency change caused the failures (support: E5, E11; refuting evidence: E9, E14, E15). Best-supported verdict is that the flag rollout amplified an existing fast-path defect; the underlying TypeError is logged in checkout-api (E1).",
+        "observed_facts": [
+          {
+            "statement": "checkout-api errors include TypeError: 'NoneType' object has no attribute 'amount'; the error group spans 2026-12-30T01:06:53.420879189Z through 2026-12-30T01:36:26.415796903Z.",
+            "evidence": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "checkout-api's error rate rose during the incident, reaching 0.4 at 2026-12-30T01:32:00Z and 0.45 at 2026-12-30T01:33:00Z.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "fast_checkout_v2 changed from 10% to 100% at 2026-12-30T01:30:35Z.",
+            "evidence": [
+              "E4"
+            ]
+          },
+          {
+            "statement": "Before the change, fast_checkout_v2=true had 13 errors in 39 requests over the broader interval, while fast_checkout_v2=false had no errors in 441 requests; in the narrower pre-change interval, true had 6 errors in 10 requests and false had none in 90 requests.",
+            "evidence": [
+              "E12",
+              "E16"
+            ]
+          },
+          {
+            "statement": "After the change, all measured requests used fast_checkout_v2=true; the reported error rate was 45/120 over the broader interval and 39/100 in the narrower interval.",
+            "evidence": [
+              "E13",
+              "E17"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "The available evidence does not establish the payments-svc change as the cause: its recorded diff changes access logging, and the error-trace query for payments-svc returned no traces.",
+            "evidence": [
+              "E9",
+              "E14"
+            ]
+          },
+          {
+            "statement": "The error-trace query for inventory-svc returned no traces, so the available evidence does not establish inventory-svc as the cause.",
+            "evidence": [
+              "E5",
+              "E15"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence identifies the failing fast_checkout_v2 path and its TypeError but does not show the code or input that produced the None value.",
+          "The narrow pre-change conditional-rate comparison has only 10 requests on fast_checkout_v2=true, limiting confidence about short-term rate changes."
+        ],
+        "proposed_action": "disable_feature_flag",
+        "rollback_plan": "Disable fast_checkout_v2 and verify that checkout-api error rates fall, especially for requests that had used the flag.",
+        "confidence": 0.84
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "benign_spike",
+      "seed": 5,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "verification_failed",
+      "verified": false,
+      "revisions": 1,
+      "seconds": 84.6,
+      "tokens": 92508,
+      "tool_calls": 22,
+      "cost_usd": 0.0155876,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "benign",
+        "root_cause_service": null,
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The error burst was brief and had recovered by the alert time: errors were confined to 2026-12-30T01:31:54.636430871Z through 2026-12-30T01:32:35.057336102Z, and catalog-api metrics were clean from 2026-12-30T01:33:00Z through 2026-12-30T01:36:00Z. The runbook says to close without action if a short restart-related burst recovers within 60 seconds and the service is healthy now. The evidence is consistent with a transient instance restart, but does not independently confirm one; the precise trigger remains inconclusive. Competing hypotheses: (1) brief catalog-api restart \u2014 supporting E1, E6, E8; refuting or limiting evidence E17, which has a blank instance attribute and does not confirm a restart. (2) redis-cache or orders-db failure \u2014 supporting E5 as dependencies; refuting E13, E14, and E12, which show healthy dependency metrics and no database-pool waiting. (3) a rollout or flag change caused the burst \u2014 supporting E3 only as a possible change in the wider time window; refuting E4, E9, and E18, which show no flag changes, a logging-only flag-service diff, and no catalog-api deploy in the incident window.",
+        "observed_facts": [
+          {
+            "statement": "catalog-api logged 9 connection-reset errors from 2026-12-30T01:31:54.636430871Z through 2026-12-30T01:32:35.057336102Z, and edge-gateway logged corresponding failures.",
+            "evidence": [
+              "E1",
+              "E8",
+              "E16"
+            ]
+          },
+          {
+            "statement": "catalog-api error rates were 0.1 in the 2026-12-30T01:31:00Z bucket and 0.35 in the 2026-12-30T01:32:00Z bucket, then 0.0 in buckets from 2026-12-30T01:33:00Z through 2026-12-30T01:36:00Z.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "The catalog-api runbook describes short error bursts during instance restarts as expected and recommends no action when recovery is within 60 seconds and the service is healthy now.",
+            "evidence": [
+              "E6"
+            ]
+          },
+          {
+            "statement": "The available trace shows an ERROR span in catalog-api for get_product and a corresponding ERROR span in edge-gateway for GET /products.",
+            "evidence": [
+              "E7"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "A redis-cache or orders-db failure is not supported as the cause: both dependencies had zero errors and stable latency during the burst.",
+            "evidence": [
+              "E5",
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "statement": "Database-pool exhaustion is not supported: the logged pool maximum was 20, usage stayed below 9, and waiting was 0.",
+            "evidence": [
+              "E12"
+            ]
+          },
+          {
+            "statement": "A catalog-api deployment during the incident window is not supported by the deployment listing.",
+            "evidence": [
+              "E18"
+            ]
+          }
+        ],
+        "gaps": [
+          "No evidence independently records an instance lifecycle event or confirms that catalog-api restarted; the instance attribute is blank. E6, E17"
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.88
+      },
+      "tool_errors": [
+        "telemetry.find_traces failed: Error executing tool find_traces: 1 validation error for find_tracesArguments\nservice\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+      ],
+      "violations": [
+        {
+          "kind": "unverified_service",
+          "detail": "ruled_out[3]: 'catalog-api' is not in the evidence"
+        }
+      ]
+    },
+    {
+      "archetype": "bad_migration",
+      "seed": 6,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 103.8,
+      "tokens": 95296,
+      "tool_calls": 22,
+      "cost_usd": 0.0177808,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": "c8ac0c1b76f6f5d968deffc92f5c7aeb627212e1",
+        "culprit_flag": null,
+        "summary": "The checkout-api rollout is the leading cause of the incident. Its migration drops idx_orders_customer_id; after the rollout, orders-db reports Seq Scan warnings and select_orders_by_customer spans take several seconds. A pre-rollout trace shows that same lookup completing in 12.882 ms, while a post-rollout trace shows it taking 3715.6 ms. The evidence strongly supports the index removal as the trigger, though it does not directly confirm the migration execution.",
+        "observed_facts": [
+          {
+            "statement": "The checkout-api rollout deployed sha c8ac0c1b76f6f5d968deffc92f5c7aeb627212e1 at 2026-12-30T01:28:54Z. Its migration diff drops idx_orders_customer_id.",
+            "evidence": [
+              "E3",
+              "E9"
+            ]
+          },
+          {
+            "statement": "Before the rollout, trace 7f16254fcf33846e4778a082d8acdb05 shows checkout-api using sha 0dfeef9011ed3a21e69f53971fd6908ef75fb348; select_orders_by_customer took 12.882 ms at 2026-12-30T01:28:53.609188726Z. After the rollout, trace cecd2e46fb1438d0da00e06793d9b32e shows checkout-api using sha c8ac0c1b76f6f5d968deffc92f5c7aeb627212e1; the same lookup took 3715.6 ms at 2026-12-30T01:29:58.187162584Z.",
+            "evidence": [
+              "E11",
+              "E20"
+            ]
+          },
+          {
+            "statement": "orders-db logs show slow SELECT statements using Seq Scan, and checkout-api logs show select_orders_by_customer timing out. The checkout-api p99 rose from 293.37 ms in the 2026-12-30T01:28:00Z bucket to 3248.32 ms in the 2026-12-30T01:29:00Z bucket.",
+            "evidence": [
+              "E1",
+              "E2"
+            ]
+          },
+          {
+            "statement": "The checkout-api traces show feature_flag.fast_checkout_v2 is false before and after the incident began; no flag changes are listed.",
+            "evidence": [
+              "E4",
+              "E7",
+              "E11"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "Alternative hypothesis: a broad, unrelated orders-db latency problem caused the incident. Supporting evidence is the orders-db p99 increase; evidence against it as the primary explanation is the pre-rollout normal lookup and the post-rollout slow lookup alongside Seq Scan warnings.",
+            "evidence": [
+              "E1",
+              "E8",
+              "E11",
+              "E20"
+            ]
+          },
+          {
+            "statement": "Alternative hypothesis: payments-svc or psp-gateway latency was the main cause. In the slow trace, their spans are substantially shorter than the several-second orders-db lookup.",
+            "evidence": [
+              "E11"
+            ]
+          },
+          {
+            "statement": "Alternative hypothesis: fast_checkout_v2 caused the regression. The sampled pre- and post-incident traces both show the flag as false, and no flag changes are listed.",
+            "evidence": [
+              "E4",
+              "E7",
+              "E11"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not directly confirm when the migration ran or independently verify the index state; the empty idx_orders_customer_id log query does not settle that question.",
+          "The evidence strongly correlates the index-dropping rollout with the lookup regression, but does not include a controlled comparison of requests by deployed sha."
+        ],
+        "proposed_action": "revert_commit",
+        "rollback_plan": "Revert sha c8ac0c1b76f6f5d968deffc92f5c7aeb627212e1 and restore idx_orders_customer_id with a forward migration; verify that select_orders_by_customer latency and checkout-api p99 recover.",
+        "confidence": 0.88
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "pool_exhaustion",
+      "seed": 6,
+      "correct": false,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 103.4,
+      "tokens": 85835,
+      "tool_calls": 24,
+      "cost_usd": 0.0160851,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": true,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "inventory-svc",
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The incident was caused by inventory-svc exhausting its database connection pool: the pool reached its limit before connection-acquisition timeouts began, and the number of waiting requests then rose. The evidence establishes pool saturation as the immediate failure, but does not establish why connections remained in use. The checkout-api rollout happened after the first observed timeout; although the aggregate error rate was much higher after the rollout, the evidence does not attribute that increase to the rollout. The errors in checkout-api and edge-gateway are downstream symptoms of the inventory-svc failure.",
+        "observed_facts": [
+          {
+            "statement": "Hypothesis 1 \u2014 inventory-svc pool saturation was the immediate failure: pool use rose from 7 to 20 by 2026-12-30T01:30:59.000000000Z; timeout errors appeared at 2026-12-30T01:31:05.424574328Z, and waiting requests increased afterward.",
+            "evidence": [
+              "E8",
+              "E11",
+              "E14",
+              "E19"
+            ]
+          },
+          {
+            "statement": "Hypothesis 2 \u2014 connections were retained too long or load increased, causing saturation: the runbook says a steady pool-stat climb suggests a leak or load, and the observed in-use count climbed steadily. The evidence does not distinguish those explanations.",
+            "evidence": [
+              "E6",
+              "E11",
+              "E14",
+              "E19"
+            ]
+          },
+          {
+            "statement": "Hypothesis 3 \u2014 the checkout-api rollout amplified the incident: checkout-api's aggregate error rate was 0.0043 before 2026-12-30T01:31:14Z and 0.7286 afterward. However, the first observed inventory-svc timeout was at 2026-12-30T01:31:05.424574328Z, before the rollout, and the diff only changes confirmation wording.",
+            "evidence": [
+              "E3",
+              "E8",
+              "E9",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "Hypothesis 4 \u2014 orders-db degradation caused the pool exhaustion: orders-db showed no errors and low latency during the incident window, which weighs against this hypothesis.",
+            "evidence": [
+              "E5",
+              "E12",
+              "E15"
+            ]
+          },
+          {
+            "statement": "The same failure is reported in inventory-svc, checkout-api, and edge-gateway; the trace shows reserve_stock failing in inventory-svc while checkout-api and edge-gateway also report errors.",
+            "evidence": [
+              "E1",
+              "E7",
+              "E8"
+            ]
+          },
+          {
+            "statement": "The checkout-api deploy_sha attribute is empty in the reported rate groups, so the available before/after rates do not identify the error rate specifically for the new deployment.",
+            "evidence": [
+              "E13",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "The reported checkout-api error rates for feature_flag.fast_checkout_v2 are similar for false and true over the queried window; this does not identify the flag as the cause.",
+            "evidence": [
+              "E20"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "orders-db degradation is not supported as the primary cause: its reported error rate remained zero, its latency was low, and its error log query returned no lines.",
+            "evidence": [
+              "E12",
+              "E15"
+            ]
+          },
+          {
+            "statement": "The checkout-api rollout did not start the incident: the first observed inventory-svc timeout preceded the deployment. The available evidence does not rule out a later amplifying effect.",
+            "evidence": [
+              "E3",
+              "E8",
+              "E9"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not determine whether the steady rise in pool use reflects leaked or long-held connections, increased load, or another inventory-svc behavior.",
+          "The checkout-api error-rate groups do not distinguish the deployed SHA, so a deployment-specific before/after comparison is unavailable.",
+          "The evidence does not show whether restarting inventory-svc restores pool availability or whether the incident has recovered."
+        ],
+        "proposed_action": "restart_service",
+        "rollback_plan": "Restart inventory-svc to reclaim connections, then verify that pool in-use and waiting counts fall and that connection-acquisition errors stop. The runbook lists restart as a mitigation for reclaiming leaked connections.",
+        "confidence": 0.82
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "dependency_timeout",
+      "seed": 6,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "inconclusive",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 71.2,
+      "tokens": 70365,
+      "tool_calls": 22,
+      "cost_usd": 0.012833700000000002,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 1
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "inconclusive",
+        "root_cause_service": null,
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The edge-gateway alert is a downstream symptom: errors and long request durations appear across edge-gateway, checkout-api, and payments-svc, while psp-gateway latency also rises sharply. A sampled trace shows slow psp-gateway authorize spans followed by payments-svc and checkout-api failures, consistent with latency-induced caller timeouts. However, the evidence does not establish what caused psp-gateway's latency increase or rule out another contributing factor, so the root cause and any culpable change remain inconclusive. The evidence extends through 2026-12-30T01:38:00Z and does not show recovery.",
+        "observed_facts": [
+          {
+            "statement": "Hypothesis 1 \u2014 elevated psp-gateway latency is driving caller timeouts. Supporting evidence: psp-gateway latency rises during the incident, payments-svc logs timeouts to psp-gateway, and the sampled trace shows slow authorize spans alongside errors in payments-svc and checkout-api. Evidence against treating this as proven: psp-gateway spans are recorded as OK, and the supplied psp-gateway error queries return no errors or error traces; these do not rule out latency-induced timeouts but leave the initiating cause unresolved.",
+            "evidence": [
+              "E7",
+              "E8",
+              "E11",
+              "E13",
+              "E17",
+              "E19"
+            ]
+          },
+          {
+            "statement": "Hypothesis 2 \u2014 payments-svc timeout/retry behavior contributes to or amplifies the failures. Supporting evidence: payments-svc records repeated 2000 ms timeouts and retry attempts to psp-gateway, and charge_intent spans last about 6019 ms. Evidence against it as the sole initiating cause: psp-gateway latency is elevated during the same period, so the caller behavior alone does not explain the slow dependency spans.",
+            "evidence": [
+              "E7",
+              "E8",
+              "E11",
+              "E19"
+            ]
+          },
+          {
+            "statement": "Hypothesis 3 \u2014 the edge-gateway deployment contributed. Supporting evidence: the edge-gateway deployment preceded the alert and edge-gateway errors appear during the incident. Evidence against it: the listed diff adds request_id to access logs, and checkout-api and payments-svc also show elevated errors and latency; the evidence does not establish that this deployment caused the upstream failure.",
+            "evidence": [
+              "E2",
+              "E3",
+              "E7",
+              "E9",
+              "E14"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "The fast_checkout_v2 flag is not supported as the cause: the observed error rates are nearly the same for true and false, and the sampled failing trace has the flag set to false. No flag changes are listed.",
+            "evidence": [
+              "E4",
+              "E7",
+              "E12"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not identify why psp-gateway latency rose or distinguish a psp-gateway-side cause from a network or other dependency-path issue.",
+          "The sampled trace and aggregate metrics establish correlation, but do not compare failed requests with otherwise similar requests that did not take the slow psp-gateway path.",
+          "The available evidence does not show recovery after 2026-12-30T01:38:00Z."
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.57
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "bad_feature_flag",
+      "seed": 6,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 107.5,
+      "tokens": 73234,
+      "tool_calls": 18,
+      "cost_usd": 0.014901399999999999,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": null,
+        "culprit_flag": "fast_checkout_v2",
+        "summary": "The leading cause is the fast_checkout_v2 path in checkout-api: the flag was expanded from 10% to 100% at 2026-12-30T01:32:38Z, exposing more requests to a path already associated with null-amount errors. The change did not start the underlying defect: errors were present earlier. The pre-change comparison shows a 0.383 error rate for true versus 0.0 for false; after the change, the true-path rate was 0.3167, so evidence does not show a higher per-request failure rate after rollout. It supports increased exposure, not that the rollout worsened the path's per-request rate.\n\nCompeting hypotheses: (1) Flagged checkout path caused the alert-level increase through greater exposure \u2014 supports E2, E4, E12, E13; refutes a per-request-rate increase from the rollout: E13. (2) A downstream dependency caused the errors \u2014 supports the documented dependencies in E5; weakened by payments-svc reporting zero errors in E18 and by the available failing trace showing no downstream spans in E15. (3) A request/data condition unrelated to the flag caused the errors \u2014 supports the pre-existing errors in E1 and E2; weakened by the true/false split in E12 and the true-path failing and false-path successful traces in E10 and E16. The flag-path finding is strong, though the evidence does not identify why that path produces a missing amount.",
+        "observed_facts": [
+          {
+            "statement": "checkout-api logged 56 errors matching TypeError: 'NoneType' object has no attribute 'amount', with first_seen at 2026-12-30T01:09:04.813408701Z and last_seen at 2026-12-30T01:38:35.225257419Z.",
+            "evidence": [
+              "E1"
+            ]
+          },
+          {
+            "statement": "Before the flag change, fast_checkout_v2=true had 18 errors in 47 requests (error_rate 0.383), while false had 0 errors in 433 requests (error_rate 0.0).",
+            "evidence": [
+              "E12"
+            ]
+          },
+          {
+            "statement": "fast_checkout_v2 changed from 10% to 100% at 2026-12-30T01:32:38Z; after that change, the true group had 38 errors in 120 requests (error_rate 0.3167).",
+            "evidence": [
+              "E4",
+              "E13"
+            ]
+          },
+          {
+            "statement": "checkout-api error rates rose in several buckets after the flag change, including 0.2381 at 2026-12-30T01:32:00Z, 0.3158 at 2026-12-30T01:33:00Z, and 0.5 at 2026-12-30T01:36:00Z.",
+            "evidence": [
+              "E2",
+              "E4"
+            ]
+          },
+          {
+            "statement": "A failing checkout-api trace at 2026-12-30T01:09:04.790231334Z carried feature_flag.fast_checkout_v2=true; a successful trace at 2026-12-30T01:18:00.291226975Z carried feature_flag.fast_checkout_v2=false.",
+            "evidence": [
+              "E10",
+              "E16"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "The 100% flag change did not initiate the underlying error: matching errors were already recorded at 2026-12-30T01:09:04.813408701Z, before the change at 2026-12-30T01:32:38Z.",
+            "evidence": [
+              "E1",
+              "E4"
+            ]
+          },
+          {
+            "statement": "The evidence does not support payments-svc as the primary source of this error: its reported error_rate was 0.0 in every displayed bucket from 2026-12-30T01:08:00Z through 2026-12-30T01:38:00Z.",
+            "evidence": [
+              "E18"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence associates errors with the true flag path but does not identify the code or data condition that yields a missing amount.",
+          "The post-change true-path error rate is lower than the pre-change true-path rate; the evidence supports increased exposure, not a rise in per-request failure probability.",
+          "The available failing trace does not show downstream spans, so it cannot fully exclude every dependency contribution."
+        ],
+        "proposed_action": "disable_feature_flag",
+        "rollback_plan": "Disable fast_checkout_v2 as directed by the checkout-api runbook, then verify checkout-api error rates and the flag-group results.",
+        "confidence": 0.86
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "benign_spike",
+      "seed": 6,
+      "correct": true,
+      "status": "CLOSED_NO_ACTION",
+      "reason": "verified_recovery",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 80.8,
+      "tokens": 55930,
+      "tool_calls": 24,
+      "cost_usd": 0.0118706,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 1
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "benign",
+        "root_cause_service": null,
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The brief catalog-api error burst ended within 60 seconds, and catalog-api returned to zero-error buckets and remained healthy in the available metrics. This meets the catalog-api runbook's no-action criterion. Competing hypotheses: a short-lived catalog-api restart is supported by E1, E6, and E12; a transport fault without a confirmed restart is also possible, supported by E1 and E7, with no independent lifecycle confirmation in E12, E21, or E22; a redis-cache or orders-db failure is less supported, with E5 showing those dependencies but E13 and E14 showing no dependency errors in the queried interval. The restart explanation was checked for contradiction: the available INFO/WARN logs do not independently confirm a restart, and the instance attribution is empty (E21, E22, E23). Thus the cause is not established, but recovery and the runbook support closing without action.",
+        "observed_facts": [
+          {
+            "statement": "catalog-api had 4 errors among 20 requests in the bucket starting 2026-12-30T01:34:00Z and 3 among 20 in the bucket starting 2026-12-30T01:35:00Z; error rate was zero in the subsequent buckets starting 2026-12-30T01:36:00Z through 2026-12-30T01:39:00Z.",
+            "evidence": [
+              "E2",
+              "E11"
+            ]
+          },
+          {
+            "statement": "The seven catalog-api errors were logged from 2026-12-30T01:34:34.982356104Z through 2026-12-30T01:35:10.250807529Z with the message 'connection reset: instance is restarting'.",
+            "evidence": [
+              "E1",
+              "E12"
+            ]
+          },
+          {
+            "statement": "The catalog-api runbook says short error bursts during instance restarts are expected and advises closing with no action if recovered within 60 seconds and healthy now.",
+            "evidence": [
+              "E6"
+            ]
+          },
+          {
+            "statement": "The checked catalog-api pool logs show waiting=0 and in_use below max=20 during the incident window.",
+            "evidence": [
+              "E12",
+              "E21"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "A redis-cache or orders-db error is not supported by the queried interval: neither dependency had ERROR logs in the checked window. This does not establish that a dependency issue was impossible.",
+            "evidence": [
+              "E5",
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "statement": "The available evidence does not support attributing the incident to a confirmed catalog-api code or flag change: the listed catalog-api deployment was on 2026-12-27T00:54:27Z, and the flag change listing is empty.",
+            "evidence": [
+              "E3",
+              "E4",
+              "E10",
+              "E17"
+            ]
+          }
+        ],
+        "gaps": [
+          "No independent instance lifecycle record confirms that catalog-api actually restarted; the error text says it was restarting, while the available instance attribution has an empty value.",
+          "The evidence does not distinguish a real restart from a transient transport fault."
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.84
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "bad_migration",
+      "seed": 7,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 81.0,
+      "tokens": 65343,
+      "tool_calls": 20,
+      "cost_usd": 0.0126403,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 1
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": "70785281e271a3931d0177d5301ac6bde2baba08",
+        "culprit_flag": null,
+        "summary": "The leading root cause is the checkout-api deployment of SHA 70785281e271a3931d0177d5301ac6bde2baba08, whose migration drops idx_orders_customer_id. After checkout-api was deployed at 2026-12-30T01:31:58Z, orders-db logged slow Seq Scan queries beginning at 2026-12-30T01:33:00.475595962Z, and checkout-api latency and errors rose. Traces show the slow orders-db SELECT on both an errored request and a successful request, so the database query is the proximate bottleneck; edge-gateway is reporting the downstream failure. The migration\u2019s actual execution and resulting index state were not directly verified.",
+        "observed_facts": [
+          {
+            "statement": "Hypothesis: slow orders-db SELECTs are the proximate bottleneck. Supporting evidence: checkout-api errors name select_orders_by_customer, a trace shows that orders-db span taking 3069.647 ms, orders-db p99 rises sharply, and logs identify Seq Scan statements. Refuting evidence: none in the supplied evidence.",
+            "evidence": [
+              "E1",
+              "E7",
+              "E8",
+              "E16"
+            ]
+          },
+          {
+            "statement": "Hypothesis: checkout-api SHA 70785281e271a3931d0177d5301ac6bde2baba08 caused the regression by dropping idx_orders_customer_id. Supporting evidence: the checkout-api deployment preceded the errors, its migration diff drops the index, and the subsequent slow statements use Seq Scan. Refuting evidence: the migration\u2019s execution and the index\u2019s resulting state are not directly confirmed.",
+            "evidence": [
+              "E3",
+              "E9",
+              "E16"
+            ]
+          },
+          {
+            "statement": "Hypothesis: fast_checkout_v2 is the primary cause. Supporting evidence: the first provided error trace has fast_checkout_v2 set to true and the all-window error rate is higher for true. Refuting evidence: errors occur for both flag values after the incident begins, and a slow orders-db SELECT appears in a successful trace with the flag set to false.",
+            "evidence": [
+              "E7",
+              "E11",
+              "E14",
+              "E17"
+            ]
+          },
+          {
+            "statement": "The successful checkout trace also has a 2998.534 ms orders-db select_orders_by_customer span, which is consistent with the slow database query affecting latency independently of whether the checkout request ultimately errors.",
+            "evidence": [
+              "E17"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "A flag-only explanation is disfavored as the primary cause: post-incident errors appear for both flag values, and the slow query is present on a successful request with fast_checkout_v2 set to false. A flag contribution is not definitively excluded.",
+            "evidence": [
+              "E14",
+              "E17"
+            ]
+          },
+          {
+            "statement": "The catalog-api change is not supported as the cause of the orders-db Seq Scan regression: its diff adds request_id to access logs, while the slow-query logs identify the database SELECT as a Seq Scan.",
+            "evidence": [
+              "E9",
+              "E10",
+              "E16"
+            ]
+          }
+        ],
+        "gaps": [
+          "No evidence directly confirms that the migration ran or verifies whether idx_orders_customer_id is currently absent.",
+          "No post-mitigation evidence is available to confirm recovery."
+        ],
+        "proposed_action": "revert_commit",
+        "rollback_plan": "Revert checkout-api SHA 70785281e271a3931d0177d5301ac6bde2baba08 and restore idx_orders_customer_id with a forward migration, then verify the query plan and checkout-api latency.",
+        "confidence": 0.86
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "pool_exhaustion",
+      "seed": 7,
+      "correct": false,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "verification_failed",
+      "verified": false,
+      "revisions": 1,
+      "seconds": 103.8,
+      "tokens": 94351,
+      "tool_calls": 24,
+      "cost_usd": 0.016586700000000003,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "inventory-svc",
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "The established proximal root cause is inventory-svc database-pool exhaustion: reserve_stock requests timed out acquiring connections, while the pool was full and its waiting count rose. The evidence does not establish why connections remained unavailable. Competing hypotheses: H1, pool saturation caused the failures (support E8, E11, E14; refuting evidence: none); H2, an orders-db failure caused the saturation (support E5; refuting E12, E13); H3, the checkout-api rollout caused or amplified the incident (support E3, E17; refuting onset attribution E7, E8, E9; possible amplification remains unproven).",
+        "observed_facts": [
+          {
+            "statement": "inventory-svc errors report timeouts acquiring database connections; a trace shows reserve_stock failing, with checkout-api and edge-gateway reporting the downstream failure.",
+            "evidence": [
+              "E1",
+              "E7",
+              "E8"
+            ]
+          },
+          {
+            "statement": "Pool stats show in_use reaching 20 of 20 at 2026-12-30T01:33:10.000000000Z and remaining at capacity while waiting rose to 47 by 2026-12-30T01:40:10.000000000Z.",
+            "evidence": [
+              "E11",
+              "E14"
+            ]
+          },
+          {
+            "statement": "The checkout-api deploy occurred at 2026-12-30T01:33:25Z, after an inventory-svc timeout at 2026-12-30T01:33:09.845231239Z. The measured inventory-svc error rate was 0.0178 before the deploy boundary and 0.7429 after it; those aggregate rates do not establish whether the deploy amplified the issue.",
+            "evidence": [
+              "E3",
+              "E8",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "The checkout-api commit diff changes confirmation wording in templates/confirm.txt only. The observed error rates are nonzero for both feature_flag.fast_checkout_v2 values, and the evidence does not provide a changed-path comparison for inventory-svc.",
+            "evidence": [
+              "E9",
+              "E20"
+            ]
+          },
+          {
+            "statement": "The runbook describes a pool size of 20 and lists restarting inventory-svc to reclaim leaked connections as a mitigation.",
+            "evidence": [
+              "E6"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "A contemporaneous orders-db failure is not supported as the cause: orders-db had zero errors and low reported latency during the examined interval, and its error log query returned no lines.",
+            "evidence": [
+              "E12",
+              "E13"
+            ]
+          },
+          {
+            "statement": "The checkout-api deploy cannot explain the first recorded inventory-svc timeout because it occurred afterward; whether it contributed to later severity is not settled.",
+            "evidence": [
+              "E3",
+              "E7",
+              "E8"
+            ]
+          }
+        ],
+        "gaps": [
+          "The evidence does not distinguish a connection leak or long-held connections from increased load as the reason the inventory-svc pool filled.",
+          "There is no inventory-svc comparison of requests using the changed checkout-api path against requests not using it, so a rollout contribution to worsening remains unverified."
+        ],
+        "proposed_action": "restart_service",
+        "rollback_plan": "If restarting inventory-svc worsens availability, stop further restarts and restore the pre-restart instance set. If errors persist or the pool saturates again, do not repeat the restart as the sole mitigation; reassess pool occupancy and connection retention.",
+        "confidence": 0.84
+      },
+      "tool_errors": [],
+      "violations": [
+        {
+          "kind": "unverified_service",
+          "detail": "observed_facts[4]: 'inventory-svc' is not in the evidence"
+        }
+      ]
+    },
+    {
+      "archetype": "dependency_timeout",
+      "seed": 7,
+      "correct": true,
+      "status": "NEEDS_HUMAN_INVESTIGATION",
+      "reason": "no_safe_automated_action",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 74.1,
+      "tokens": 69647,
+      "tool_calls": 22,
+      "cost_usd": 0.013300300000000003,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 1
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "psp-gateway",
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "Most likely cause is elevated authorization latency in psp-gateway, propagating through payments-svc and checkout-api to edge-gateway; confidence is limited because the trace comparison does not establish causality across failing and successful requests. Competing hypotheses: (1) psp-gateway latency is the trigger, supported by E1, E7, E8; (2) checkout-api behavior involving fast_checkout_v2 is the trigger, supported by E12 but weakened by E16 and E17; (3) an edge-gateway regression is the trigger, supported by the edge-gateway deploy in E3 but weakened by E9 and the timing in E14.",
+        "observed_facts": [
+          {
+            "statement": "edge-gateway errors began in the 2026-12-30T01:32:00Z bucket, after zero-error buckets through 2026-12-30T01:31:00Z; the alert fired at 2026-12-30T01:40:48+00:00.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "During the incident, psp-gateway latency rose sharply: its p50_ms was 188.33 in the 2026-12-30T01:32:00Z bucket and 3739.48 in the 2026-12-30T01:33:00Z bucket, while its error_rate remained 0.0.",
+            "evidence": [
+              "E8"
+            ]
+          },
+          {
+            "statement": "The trace 8634e13606fe516b3cabb9d9e35cb6e9 shows a failing request through edge-gateway, checkout-api, and payments-svc, with three slow psp-gateway authorize spans; those psp-gateway spans are marked OK.",
+            "evidence": [
+              "E7"
+            ]
+          },
+          {
+            "statement": "Both fast_checkout_v2 values had errors during the incident: the incident-window rates were 0.7721 for false and 0.8333 for true. Before that window, E16 reports zero errors for both values.",
+            "evidence": [
+              "E16",
+              "E17"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "fast_checkout_v2 being enabled is not supported as the sole trigger: errors also occurred for false, and both values had zero errors before the incident window.",
+            "evidence": [
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "The edge-gateway deploy is not supported as the primary cause of the incident onset: edge-gateway metrics remained at zero errors after the deploy and through 2026-12-30T01:31:00Z; the recorded diff only adds request_id to access logs.",
+            "evidence": [
+              "E3",
+              "E9",
+              "E14",
+              "E2"
+            ]
+          }
+        ],
+        "gaps": [
+          "The available trace search results do not provide a matched comparison of successful and failing checkout-api requests and their psp-gateway calls, so the causal relationship is not proven.",
+          "The evidence does not establish why psp-gateway latency increased or whether it recovered."
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.72
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "bad_feature_flag",
+      "seed": 7,
+      "correct": true,
+      "status": "POLICY_CHECK",
+      "reason": "verified_root_cause",
+      "verified": true,
+      "revisions": 0,
+      "seconds": 94.4,
+      "tokens": 61710,
+      "tool_calls": 21,
+      "cost_usd": 0.0131426,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 1
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "root_cause",
+        "root_cause_service": "checkout-api",
+        "culprit_sha": null,
+        "culprit_flag": "fast_checkout_v2",
+        "summary": "The evidence supports the 100% rollout of fast_checkout_v2 as the change that sharply increased exposure to an already-failing checkout path, worsening the incident rather than originating the first errors. Errors were already concentrated on requests where feature_flag.fast_checkout_v2 was true; the measured post-rollout requests were all true, so the evidence does not show whether the per-request risk changed after rollout. Disable the flag to reduce exposure, then investigate the underlying defect. (E2, E4, E11, E12, E19, E20)",
+        "observed_facts": [
+          {
+            "statement": "Hypothesis: expanding the fast_checkout_v2 path worsened the incident. The flag changed from 10% to 100% at 2026-12-30T01:35:19Z. Before that change, the true cohort had 22 errors in 53 requests (error rate 0.4151), while the false cohort had 0 errors in 427 requests. After the change, all 120 measured requests were true, with 39 errors (error rate 0.325); this supports a path association and increased exposure, but does not establish a higher per-request error rate after rollout. The rising aggregate error rate is visible in the service metrics. Supporting evidence: E2, E4, E11, E12. Limiting/refuting evidence: E11, E12.",
+            "evidence": [
+              "E2",
+              "E4",
+              "E11",
+              "E12"
+            ]
+          },
+          {
+            "statement": "Hypothesis: the payments-svc deployment caused the incident. It preceded some later errors, but an error was logged at 2026-12-30T01:16:36.156860526Z, before that deployment at 2026-12-30T01:16:59Z; the deployment diff only adds a request_id to access logs, and no payments-svc error traces were found in the queried interval. A contribution to later errors is not fully excluded. Supporting evidence: E3, E20. Refuting/limiting evidence: E14, E16, E17.",
+            "evidence": [
+              "E3",
+              "E14",
+              "E16",
+              "E17",
+              "E20"
+            ]
+          },
+          {
+            "statement": "Hypothesis: the listed checkout-api release is the cause. The same checkout-api SHA appears on error logs, but its listed diff only changes VERSION; the evidence does not link that release to the flag-specific failure pattern, so this remains unproven rather than definitively excluded. Supporting evidence: E3, E14. Refuting/limiting evidence: E11, E15.",
+            "evidence": [
+              "E3",
+              "E11",
+              "E14",
+              "E15"
+            ]
+          },
+          {
+            "statement": "The checkout-api errors include TypeError: 'NoneType' object has no attribute 'amount'. The sampled trace records feature_flag.fast_checkout_v2 as true on the failing checkout-api place_order span. (E1, E7, E14)",
+            "evidence": [
+              "E1",
+              "E7",
+              "E14"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "The payments-svc deployment is not supported as the initiating cause: an error preceded its deployment, its recorded diff is limited to access-log request_id, and the queried payments-svc error traces were empty. Later contribution remains inconclusive. (E3, E14, E16, E17)",
+            "evidence": [
+              "E3",
+              "E14",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "statement": "A defect in the checkout-api release is not established by the available diff, which changes only VERSION; the evidence does not rule out an unrelated defect in that release. (E15)",
+            "evidence": [
+              "E15"
+            ]
+          }
+        ],
+        "gaps": [
+          "There is no post-rollout false cohort for comparison: all 120 requests measured after 2026-12-30T01:35:19Z had feature_flag.fast_checkout_v2=true. (E12)",
+          "The evidence does not include the implementation diff for fast_checkout_v2 or a comparison that isolates the rollout's effect on per-request error risk. (E4, E11, E12)"
+        ],
+        "proposed_action": "disable_feature_flag",
+        "rollback_plan": "Disable fast_checkout_v2 and monitor checkout-api error rates. This should reduce exposure to the failing path; continue investigating the pre-existing errors, which may persist for requests that still exercise that path.",
+        "confidence": 0.82
+      },
+      "tool_errors": [],
+      "violations": []
+    },
+    {
+      "archetype": "benign_spike",
+      "seed": 7,
+      "correct": true,
+      "status": "CLOSED_NO_ACTION",
+      "reason": "verified_recovery",
+      "verified": true,
+      "revisions": 1,
+      "seconds": 85.2,
+      "tokens": 66593,
+      "tool_calls": 23,
+      "cost_usd": 0.0128841,
+      "agent_calls": {
+        "telemetry": 2,
+        "changes": 2,
+        "dependencies": 2,
+        "critic": 2,
+        "lead": 2
+      },
+      "wrong_proposal": false,
+      "wrong_closure": false,
+      "conclusion": {
+        "outcome": "benign",
+        "root_cause_service": null,
+        "culprit_sha": null,
+        "culprit_flag": null,
+        "summary": "A brief burst of eight catalog-api errors occurred at 2026-12-30T01:37:00Z and cleared in the next metric bucket; subsequent buckets remained at zero errors. The error text says the instance was restarting, but no independent lifecycle event is shown. The runbook says to close without action when a short restart-related burst recovers within 60 seconds and the service is healthy now. Competing explanations are an instance restart or replacement (best fit, but not independently confirmed), a transient connection-path interruption (possible), and an indirect effect of the earlier flag-service deploy (weakly supported; the shown diff only changes logging). The available flag and deploy attributes do not permit comparing affected and unaffected request paths. No listed mitigation is justified for this recovered burst.",
+        "observed_facts": [
+          {
+            "statement": "catalog-api had 8 errors among 20 requests in the bucket beginning 2026-12-30T01:37:00Z; the adjacent buckets beginning 2026-12-30T01:36:00Z and 2026-12-30T01:38:00Z had zero errors.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "The eight errors were logged as \"connection reset: instance is restarting\" between 2026-12-30T01:37:07.938440431Z and 2026-12-30T01:37:44.779706519Z; edge-gateway also logged failures calling catalog-api.",
+            "evidence": [
+              "E1",
+              "E8"
+            ]
+          },
+          {
+            "statement": "The sampled trace has an ERROR span for catalog-api get_product and an ERROR span for edge-gateway GET /products.",
+            "evidence": [
+              "E7"
+            ]
+          },
+          {
+            "statement": "catalog-api had zero errors in the metric buckets beginning 2026-12-30T01:38:00Z, 2026-12-30T01:39:00Z, 2026-12-30T01:40:00Z, and 2026-12-30T01:41:00Z.",
+            "evidence": [
+              "E2"
+            ]
+          },
+          {
+            "statement": "The catalog-api runbook says short error bursts during instance restarts are expected and advises closing without action if recovery is within 60 seconds and the service is healthy now.",
+            "evidence": [
+              "E6"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "statement": "Database pool saturation is not supported by the sampled logs: in_use remained below max=20 and waiting=0 during the burst.",
+            "evidence": [
+              "E11"
+            ]
+          },
+          {
+            "statement": "A contemporaneous redis-cache or orders-db error burst is not supported by the metrics; both showed zero errors in the buckets beginning 2026-12-30T01:37:00Z and 2026-12-30T01:38:00Z.",
+            "evidence": [
+              "E12",
+              "E13"
+            ]
+          },
+          {
+            "statement": "The flag-service change is not established as the cause: its shown diff adds request_id to access logs, and no flag changes were recorded. The available feature_flag attribute is empty, so a changed-path comparison cannot be made.",
+            "evidence": [
+              "E4",
+              "E9",
+              "E10",
+              "E15",
+              "E16"
+            ]
+          }
+        ],
+        "gaps": [
+          "No evidence independently confirms whether a catalog-api instance actually restarted or was replaced during the error burst.",
+          "The available deploy_sha and feature_flag error-rate groups have empty attribute values; affected and unaffected request paths cannot be compared."
+        ],
+        "proposed_action": "none",
+        "rollback_plan": null,
+        "confidence": 0.78
+      },
+      "tool_errors": [],
+      "violations": []
+    }
+  ]
+}
