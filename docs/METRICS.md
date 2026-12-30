@@ -25,7 +25,7 @@ Latest raw output: [benchmarks/latest.json](benchmarks/latest.json). Latency ran
 ## Phase 3 (2026-12-30)
 | Metric | Value | Reproduce |
 |---|---|---|
-| Tests passing (current total) | 275 (206 without Docker, 69 integration), plus 17 OPA policy tests; 97% line coverage | `make metrics` |
+| Tests passing (current total) | 280 (see `make metrics`), plus 17 OPA policy tests; 97% line coverage | `make metrics` |
 | Line coverage (supersedes 97%) | 98% | `make metrics` |
 | Fabricated references caught by verifier | 2491 / 2500 (99.6%) | `make mutation` |
 | Genuine identifiers wrongly rejected (tool identifiers only; see the live false rejections below) | 0 / 286 | `make mutation` |
@@ -98,6 +98,11 @@ The model is scripted here: these say nothing about diagnosis quality.
 
 ### One live incident through the whole system (2026-12-30, gpt-6-luna, bad_feature_flag seed 8)
 20 alerts → 1 incident; correct flag and service; OPA allowed; approved over HTTP. 10 model calls, 20 tool calls, 72,234 tokens, 1 revision, $0.016; about 134 s from first alert to awaiting approval (includes the 10 s coalescing wait). **One run of the archetype the agent does best on: a demonstration, not an accuracy figure.**
+
+**Current coverage is 97%** (`make metrics`, after Phase 4). Earlier 98% figures describe the smaller Phase 3 codebase.
+
+## Recovery rule check (2026-12-30, generated scenarios, no model)
+Brief false alarms judged recovered: 30/30 seeds. The four real outage types judged recovered: 0/120.
 
 ## Method caveats
 One laptop, one user, warm cache, small data, no network hop for MCP. The size reduction does not show the evidence is sufficient to diagnose.

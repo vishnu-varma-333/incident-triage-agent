@@ -6,7 +6,7 @@ It does not prove that the diagnosis is right.
 
 import re
 from collections.abc import Iterable, Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import JsonValue
@@ -19,6 +19,9 @@ HEX = re.compile(r"(?<![0-9a-zA-Z])[0-9a-fA-F]{7,64}(?![0-9a-zA-Z])")
 TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|\+00:00)?")
 CLOCK = re.compile(r"(?<![\dT:+-])(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:])")
 SERVICE = re.compile(r"\b[a-z]+(?:-[a-z]+)*-(?:gateway|api|svc|service|db|cache)\b")
+
+STALE_AFTER = timedelta(minutes=2)
+LATENCY_TOLERANCE = 3.0
 
 
 class Violation(DomainModel):
@@ -153,8 +156,13 @@ def _check_culprit(
             out.fail("flag_after_alert", "the blamed flag only changed after the alert fired")
 
 
-def _recovered(book: EvidenceBook, c: Conclusion, alert_service: str) -> bool:
-    """A benign verdict needs proof: the newest buckets of the alerting service are clean."""
+def _recovered(book: EvidenceBook, alert_service: str, alert_time: datetime | None) -> bool:
+    """A benign verdict needs proof that the alerting service is healthy *now*.
+
+    Every metrics snapshot is merged, keeping the worst reading per bucket, so an old or narrow
+    clean window chosen by the model cannot hide newer failures. The last three buckets must reach
+    the alert, have no errors and have latency near the window's quiet level."""
+    worst: dict[datetime, tuple[float, float]] = {}
     for item in book.items:
         payload = item.payload
         if item.tool != "telemetry.service_metrics" or not isinstance(payload, dict):
@@ -162,10 +170,25 @@ def _recovered(book: EvidenceBook, c: Conclusion, alert_service: str) -> bool:
         points = payload.get("points")
         if payload.get("service_name") != alert_service or not isinstance(points, list):
             continue
-        tail = [p for p in points[-3:] if isinstance(p, dict)]
-        if len(tail) == 3 and all(p.get("errors") == 0 for p in tail):
-            return True
-    return False
+        for point in points:
+            if not isinstance(point, dict) or "bucket_start" not in point:
+                continue
+            bucket = _time(str(point["bucket_start"]))
+            errors, p99 = worst.get(bucket, (0.0, 0.0))
+            worst[bucket] = (
+                max(errors, float(str(point.get("errors", 1)))),
+                max(p99, float(str(point.get("p99_ms", 0)))),
+            )
+    if len(worst) < 3:
+        return False
+    buckets = sorted(worst)
+    if alert_time is not None and buckets[-1] < alert_time - STALE_AFTER:
+        return False
+    quiet = sorted(p99 for _, p99 in worst.values())[len(worst) // 4]
+    return all(
+        errors == 0 and p99 <= quiet * LATENCY_TOLERANCE
+        for errors, p99 in (worst[b] for b in buckets[-3:])
+    )
 
 
 def is_supported(text: str, book: EvidenceBook, alert_time: datetime | None = None) -> bool:
@@ -215,7 +238,7 @@ def verify(
             out.fail("incomplete", "a root cause needs a service and observed facts")
     elif c.proposed_action != "none" or c.culprit_sha or c.culprit_flag:
         out.fail("inconsistent", f"outcome {c.outcome} cannot blame a change or propose action")
-    if c.outcome == "benign" and not _recovered(book, c, alert_service):
+    if c.outcome == "benign" and not _recovered(book, alert_service, alert_time):
         out.fail("recovery_unproven", f"no evidence that {alert_service} is clean again")
     if c.proposed_action == "revert_commit" and c.culprit_sha is None:
         out.fail("inconsistent", "revert_commit needs a culprit_sha")

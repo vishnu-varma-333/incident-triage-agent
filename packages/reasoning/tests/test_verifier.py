@@ -51,7 +51,10 @@ def book(
             "telemetry.service_metrics",
             {
                 "service_name": "checkout-api",
-                "points": [{"errors": e} for e in (4, 0, 0, last_errors)],
+                "points": [
+                    {"bucket_start": f"2026-06-01T11:5{n}:00Z", "errors": e, "p99_ms": 100}
+                    for n, e in enumerate((4, 0, 0, last_errors), 5)
+                ],
             },
         ),
     ]
@@ -206,3 +209,51 @@ def test_flag_changed_after_the_alert_is_ruled_out() -> None:
 
     assert "flag_after_alert" not in found("2026-06-01T11:55:00Z")  # after errors began: fine
     assert "flag_after_alert" in found("2026-06-01T11:59:00Z")
+
+
+def with_metrics(points: list[tuple[str, int, int]]) -> EvidenceBook:
+    result = book()
+    digest = "f" * 64
+    ref = SnapshotRef(snapshot_id=digest, tool_name="m", args_hash=digest, uri="memory://x")
+    payload: dict[str, Any] = {
+        "service_name": "checkout-api",
+        "points": [
+            {"bucket_start": f"2026-06-01T{at}:00Z", "errors": e, "p99_ms": p}
+            for at, e, p in points
+        ],
+    }
+    result.add("telemetry.service_metrics", {}, ToolResult(payload, ref))
+    return result
+
+
+BENIGN: dict[str, Any] = {
+    "outcome": "benign",
+    "culprit_sha": None,
+    "culprit_flag": None,
+    "proposed_action": "none",
+    "rollback_plan": None,
+    "summary": "Recovered.",
+    "root_cause_service": None,
+    "observed_facts": [],
+}
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [("11:59", 9, 100)],  # newer errors alongside an older clean window
+        [("11:59", 0, 9000)],  # still slow, although nothing fails
+    ],
+)
+def test_recovery_is_not_proven_by_a_clean_older_window(points: list[tuple[str, int, int]]) -> None:
+    report = verify(conclusion(**BENIGN), with_metrics(points), "checkout-api")
+    assert "recovery_unproven" in {v.kind for v in report.violations}
+
+
+def test_recovery_needs_data_that_reaches_the_alert() -> None:
+    def proven(minute: int) -> bool:
+        fired = datetime(2026, 6, 1, 12, minute, tzinfo=UTC)
+        return verify(conclusion(**BENIGN), book(), "checkout-api", fired).ok
+
+    assert proven(0)
+    assert not proven(30)

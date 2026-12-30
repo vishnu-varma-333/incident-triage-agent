@@ -194,6 +194,8 @@ class Investigator:
         run.agent_calls[agent] = run.agent_calls.get(agent, 0) + 1
         cost = response.cost_usd(request.model)
         run.cost = None if cost is None or run.cost is None else run.cost + cost
+        spent = run.usage.cost_usd + (cost or 0.0)  # unpriced models are refused before calling
+        run.usage = run.usage.model_copy(update={"cost_usd": spent})
         try:
             return output.model_validate_json(response.content)
         except ValidationError:

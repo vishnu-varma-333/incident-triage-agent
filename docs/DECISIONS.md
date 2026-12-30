@@ -84,3 +84,12 @@ Rollouts amplify faults already present at low percentages (see ADR-020), so onl
 
 ## ADR-026 — Blocked proposals stay PENDING
 No human decided them. The incident status POLICY_BLOCKED is what says they cannot be approved.
+
+## ADR-027 — Approvals are actions on an incident, not a separate `/approvals` resource
+The blueprint listed `/approvals`. The API has `POST /incidents/{id}/approve` and `/reject`, with `proposal_id` in the body: a decision only makes sense for one incident's current proposal. Cost: there is no endpoint listing pending approvals; a client filters `GET /incidents` by status.
+
+## ADR-028 — The proposal is assembled in code after verification
+The blueprint's graph ends `verify_claims_deterministically` → `draft_remediation`. Here the lead agent names an action and rollback plan inside its conclusion, the verifier checks the whole conclusion, and only then does plain code build the proposal (`Investigator._finish`). There is no `draft_remediation` node. This way no model writes anything after verification.
+
+## ADR-029 — Recovery must be proven by current data, and spend is capped
+A benign verdict merges every metrics snapshot (worst reading per minute) and needs the last three minutes to reach the alert, be error-free and be within 3x the window's quiet p99. The earlier rule accepted any clean window. Each investigation also has a cost ceiling ($0.10 by default); a model with no listed price is refused. The ceiling is per attempt and can be overshot by one parallel fan-out.

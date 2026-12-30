@@ -61,6 +61,9 @@ class LiteLLMClient:
         self.api_key = api_key
 
     async def complete(self, request: ModelRequest) -> ModelResponse:
+        if request.model not in PRICES:
+            # Without a price the cost ceiling cannot be enforced, so do not spend anything.
+            raise ValueError(f"no price for {request.model!r}: add it to PRICES before using it")
         # Use the bundled price map: importing must not make a network request.
         os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
         import litellm  # slow to import, and most tests never need it
